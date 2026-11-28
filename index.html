@@ -20,14 +20,14 @@
           },
           colors: {
             samy: {
-              navy: '#153A6E',      /* Azul marino principal del logo */
-              royal: '#1E4E8C',     /* Azul industrial medio para hovers */
-              deep: '#0B1D36',      /* Azul oscuro profundo para fondos/headers */
-              dark: '#0F2544',      /* Azul pizarra oscuro */
-              steel: '#1E3557',     /* Azul acero para tarjetas oscuras */
-              silver: '#CBD5E1',    /* Plateado claro metálico */
-              chrome: '#94A3B8',    /* Gris acero cromado */
-              accent: '#38BDF8',    /* Azul celeste metálico para acentos */
+              navy: '#153A6E',
+              royal: '#1E4E8C',
+              deep: '#0B1D36',
+              dark: '#0F2544',
+              steel: '#1E3557',
+              silver: '#CBD5E1',
+              chrome: '#94A3B8',
+              accent: '#38BDF8',
               light: '#F1F5F9',
             }
           }
@@ -46,7 +46,6 @@
       font-family: 'Barlow', sans-serif;
       letter-spacing: -0.01em;
     }
-    /* Franja industrial metálica azul y plata */
     .samy-metal-stripe {
       background: repeating-linear-gradient(
         -45deg,
@@ -56,14 +55,12 @@
         #CBD5E1 28px
       );
     }
-    /* Degradado acero y azul marino para el Hero */
     .samy-hero-bg {
       background-color: #0B1D36;
       background-image: 
         radial-gradient(circle at 85% 20%, rgba(148, 163, 184, 0.22) 0%, transparent 48%),
         linear-gradient(135deg, #09172B 0%, #153A6E 65%, #1E293B 100%);
     }
-    /* Contenedor con brillo sutil para resaltar el logo sobre fondos oscuros */
     .logo-glow-wrapper {
       background: linear-gradient(145deg, rgba(255,255,255,0.96), rgba(226,232,240,0.92));
       box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,1);
@@ -127,7 +124,6 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
       <div class="flex items-center justify-between w-full md:w-auto">
         <a href="#" onclick="resetFilters(); return false;" class="flex items-center gap-3.5 group">
-          <!-- LOGO OFICIAL EN EL TÍTULO -->
           <div class="logo-glow-wrapper px-2.5 py-1.5 rounded-lg border border-slate-300 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
             <img 
               src="https://i.ibb.co/9kJ1CHYC/logo-transparete.png" 
@@ -238,7 +234,8 @@
 
     <div id="empty-state" class="hidden bg-white rounded-xl border-2 border-dashed border-slate-300 p-12 text-center my-6">
       <h3 class="font-industrial font-extrabold text-xl uppercase text-samy-deep mb-1">No se encontraron productos</h3>
-      <p class="text-sm text-slate-500 mb-4">Verifica que el archivo <strong>Inventario.csv</strong> esté en el repositorio <strong>Ferreteria-Hierro-Sammy</strong> o prueba con otra búsqueda.</p>
+      <p class="text-sm text-slate-500 mb-4">Verifica que el archivo <strong>Inventario.csv</strong> esté en el repositorio <strong>Ferreteria-Hierro-Sammy</strong> y que los encabezados coincidan con los datos del inventario.</p>
+      <p id="csv-debug-info" class="text-xs text-slate-400 font-mono mb-4"></p>
       <button onclick="resetFilters()" class="bg-samy-navy text-white font-industrial font-bold uppercase px-4 py-2 rounded text-xs cursor-pointer">Restablecer Filtros</button>
     </div>
   </main>
@@ -329,7 +326,6 @@
     <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50"></div>
 
     <div class="bg-white border-t-2 border-slate-200 p-4 space-y-2.5 shadow-inner">
-      <!-- CAMPOS OBLIGATORIOS DEL CLIENTE -->
       <div class="space-y-2">
         <div>
           <input 
@@ -366,13 +362,11 @@
         </div>
       </div>
 
-      <!-- MENSAJE DE ADVERTENCIA SI SE INTENTA ENVIAR SIN COMPLETAR CAMPOS -->
       <div id="whatsapp-validation-alert" class="hidden bg-red-50 border border-red-300 text-red-700 px-3 py-2 rounded text-xs font-semibold flex items-center gap-2">
         <span>⚠️</span>
         <span id="whatsapp-validation-text">Por favor completa Tu Nombre / Empresa y Cédula / RIF para activar el envío.</span>
       </div>
 
-      <!-- BOTÓN WHATSAPP CON ESTADO ACTIVO/DESACTIVADO -->
       <button 
         id="btn-send-whatsapp"
         onclick="sendWhatsAppOrder()" 
@@ -386,7 +380,6 @@
 
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- JAVASCRIPT COMPLETO PARA LECTURA DE INVENTARIO.CSV Y TASA DE CAMBIO DESDE GITHUB -->
   <script>
     let products = [];
     let cart = [];
@@ -397,6 +390,7 @@
       bcvRate: 0,
       whatsappPhone: "584144077442",
       csvSources: [
+        `./Inventario.csv?v=${Date.now()}`,
         `Inventario.csv?v=${Date.now()}`,
         `https://raw.githubusercontent.com/rescuesystemvnzla-oss/Ferreteria-Hierro-Sammy/main/Inventario.csv?v=${Date.now()}`,
         `https://raw.githubusercontent.com/rescuesystemvnzla-oss/Ferreteria-Hierro-Sammy/master/Inventario.csv?v=${Date.now()}`
@@ -424,11 +418,15 @@
 
     async function loadInventoryCsv() {
       let loaded = false;
+      let lastStatus = "";
 
       for (const url of config.csvSources) {
         try {
           const response = await fetch(url, { cache: "no-store" });
-          if (!response.ok) continue;
+          if (!response.ok) {
+            lastStatus = `HTTP ${response.status} en ${url}`;
+            continue;
+          }
 
           const csvText = await response.text();
           if (csvText && csvText.trim().length > 0) {
@@ -437,14 +435,16 @@
             break;
           }
         } catch (error) {
-          console.warn(`No se pudo cargar Inventario.csv desde ${url}:`, error);
+          lastStatus = `${url}: ${error.message}`;
+          console.warn("Error leyendo Inventario.csv desde:", url, error);
         }
       }
 
       if (!loaded) {
         document.getElementById("display-bcv-rate").textContent = "Error CSV";
         document.getElementById("bcv-status-dot").classList.replace("bg-emerald-400", "bg-red-500");
-        showToast("Error al cargar Inventario.csv desde el repositorio GitHub.", "error");
+        document.getElementById("csv-debug-info").textContent = lastStatus;
+        showToast("No se pudo cargar Inventario.csv. Si abres el archivo en local, usa un servidor (Live Server / GitHub Pages).", "error");
       }
     }
 
@@ -471,24 +471,24 @@
       return String(str || "")
         .toUpperCase()
         .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ")
         .trim();
     }
 
     function parseCsvRobust(text) {
-      const cleanText = text.replace(/^﻿/, "");
-      const firstLine = cleanText.split(/?
-/)[0] || "";
+      const cleanText = text.replace(/^\uFEFF/, "");
+      const firstLine = cleanText.split(/\r?\n/)[0] || "";
       const delimiter = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ";" : ",";
 
-      let rows = [];
+      const rows = [];
       let currentRow = [];
       let currentField = "";
       let inQuotes = false;
 
       for (let i = 0; i < cleanText.length; i++) {
-        let char = cleanText[i];
-        let nextChar = cleanText[i + 1];
+        const char = cleanText[i];
+        const nextChar = cleanText[i + 1];
 
         if (char === '"') {
           if (inQuotes && nextChar === '"') {
@@ -500,10 +500,10 @@
         } else if (char === delimiter && !inQuotes) {
           currentRow.push(currentField.trim());
           currentField = "";
-        } else if ((char === '' || char === '
-') && !inQuotes) {
-          if (char === '' && nextChar === '
-') { i++; }
+        } else if ((char === '\r' || char === '\n') && !inQuotes) {
+          if (char === '\r' && nextChar === '\n') {
+            i++;
+          }
           currentRow.push(currentField.trim());
           if (currentRow.length > 1 || currentRow[0] !== "") {
             rows.push(currentRow);
@@ -514,6 +514,7 @@
           currentField += char;
         }
       }
+
       if (currentField !== "" || currentRow.length > 0) {
         currentRow.push(currentField.trim());
         rows.push(currentRow);
@@ -521,17 +522,28 @@
 
       if (rows.length < 2) return;
 
-      const headers = rows[0].map(normalizeHeader);
+      // Buscar la fila de encabezados (por si hay filas vacías o título arriba)
+      let headerRowIndex = 0;
+      for (let r = 0; r < Math.min(rows.length, 5); r++) {
+        const norm = rows[r].map(normalizeHeader);
+        if (norm.some(h => h.includes("CODIGO") || h.includes("PRODUCTO") || h.includes("NOMBRE") || h.includes("TASA"))) {
+          headerRowIndex = r;
+          break;
+        }
+      }
+
+      const headers = rows[headerRowIndex].map(normalizeHeader);
 
       const findCol = (keywords, fallbackIndex) => {
-        const idx = headers.findIndex(h => keywords.some(k => h === k || h.includes(k)));
-        return idx !== -1 ? idx : fallbackIndex;
+        const exactIdx = headers.findIndex(h => keywords.includes(h));
+        if (exactIdx !== -1) return exactIdx;
+        const partialIdx = headers.findIndex(h => keywords.some(k => h.includes(k)));
+        return partialIdx !== -1 ? partialIdx : fallbackIndex;
       };
 
-      // Buscar automáticamente la columna TASA DE CAMBIO en Inventario.csv
       const tasaColIndex = findCol(["TASA DE CAMBIO", "TASA_DE_CAMBIO", "TASA BCV", "TASA"], -1);
-      const codeIdx = findCol(["CODIGO", "SKU", "ID", "REF"], 0);
-      const nameIdx = findCol(["PRODUCTO", "NOMBRE", "ARTICULO"], 1);
+      const codeIdx = findCol(["CODIGO", "COD", "SKU", "ID", "REF"], 0);
+      const nameIdx = findCol(["PRODUCTO", "NOMBRE", "ARTICULO", "DESCRIPCION CORTA"], 1);
       const catIdx = findCol(["CATEGORIA", "DEPARTAMENTO", "LINEA", "GRUPO"], 2);
       const descIdx = findCol(["DESCRIPCION", "DETALLE", "ESPECIFICACION"], 3);
       const stockIdx = findCol(["STOCK", "EXISTENCIA", "CANTIDAD", "INVENTARIO", "DISPONIBLE"], 4);
@@ -540,9 +552,8 @@
       const imgIdx = findCol(["FOTO", "IMAGEN", "URL", "IMG"], 7);
 
       if (tasaColIndex !== -1) {
-        for (let i = 1; i < rows.length; i++) {
-          const rawTasa = rows[i][tasaColIndex];
-          const parsedTasa = parseNumericValue(rawTasa);
+        for (let i = headerRowIndex + 1; i < rows.length; i++) {
+          const parsedTasa = parseNumericValue(rows[i][tasaColIndex]);
           if (parsedTasa > 0) {
             config.bcvRate = Number(parsedTasa.toFixed(4));
             break;
@@ -551,8 +562,10 @@
       }
 
       const parsedProducts = [];
-      for (let i = 1; i < rows.length; i++) {
+      for (let i = headerRowIndex + 1; i < rows.length; i++) {
         const cols = rows[i];
+        if (!cols || cols.length === 0) continue;
+
         const codigo = (cols[codeIdx] || "").trim();
         const producto = (cols[nameIdx] || "").trim();
 
@@ -561,13 +574,13 @@
         const categoria = ((cols[catIdx] || "GENERAL").trim() || "GENERAL").toUpperCase();
         const descripcion = (cols[descIdx] || "").trim();
         const stock = parseInt(String(cols[stockIdx] || "0").replace(/[^\d-]/g, ""), 10) || 0;
-        
+
         let precioDolar = parseNumericValue(cols[usdIdx]);
-        let precioBcv = parseNumericValue(cols[bsIdx]);
+        const precioBsCsv = parseNumericValue(cols[bsIdx]);
         const fotoUrl = (cols[imgIdx] || "").trim();
 
-        if (precioDolar === 0 && precioBcv > 0 && config.bcvRate > 0) {
-          precioDolar = precioBcv / config.bcvRate;
+        if (precioDolar === 0 && precioBsCsv > 0 && config.bcvRate > 0) {
+          precioDolar = precioBsCsv / config.bcvRate;
         }
 
         parsedProducts.push({
@@ -582,17 +595,15 @@
       }
 
       products = parsedProducts;
+      document.getElementById("csv-debug-info").textContent =
+        `Columnas detectadas: [${headers.join(" | ")}] • Filas leídas: ${parsedProducts.length}`;
     }
 
     function getProductStockStatus(item) {
-      if (!item || item.stock <= 0) {
-        return "AGOTADO";
-      }
+      if (!item || item.stock <= 0) return "AGOTADO";
       const inCartEntry = cart.find(c => c.codigo === item.codigo);
       const inCartQty = inCartEntry ? inCartEntry.qty : 0;
-      if (inCartQty >= item.stock) {
-        return "LIMITE";
-      }
+      if (inCartQty >= item.stock) return "LIMITE";
       return "DISPONIBLE";
     }
 
@@ -636,8 +647,9 @@
       container.innerHTML = categories.map(cat => {
         const isActive = selectedCategory === cat;
         const count = cat === "TODOS" ? products.length : products.filter(p => p.categoria === cat).length;
+        const safeCat = cat.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
         return `
-          <button onclick="selectCategory('${cat.replace(/'/g, "\'")}')" class="whitespace-nowrap px-4 py-2 rounded font-industrial font-extrabold text-xs sm:text-sm uppercase transition border cursor-pointer ${isActive ? 'bg-samy-navy text-white border-samy-navy shadow-md' : 'bg-white text-slate-700 border-slate-300 hover:border-samy-navy'}">
+          <button onclick="selectCategory('${safeCat}')" class="whitespace-nowrap px-4 py-2 rounded font-industrial font-extrabold text-xs sm:text-sm uppercase transition border cursor-pointer ${isActive ? 'bg-samy-navy text-white border-samy-navy shadow-md' : 'bg-white text-slate-700 border-slate-300 hover:border-samy-navy'}">
             <span>${cat}</span> <span class="text-[11px] px-1.5 py-0.2 rounded ${isActive ? 'bg-samy-silver text-samy-deep' : 'bg-slate-200 text-slate-700'}">${count}</span>
           </button>
         `;
@@ -694,7 +706,7 @@
       grid.innerHTML = list.map(item => {
         const status = getProductStockStatus(item);
         const stockBadge = getStockBadgeHtml(status);
-        const safeCode = item.codigo.replace(/'/g, "\'");
+        const safeCode = item.codigo.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
         let quoteBtnHtml = "";
         if (status === "AGOTADO") {
@@ -873,7 +885,7 @@
           totalUsd += lineUsd;
           const bsLine = lineUsd * config.bcvRate;
           const reachedLimit = entry.qty >= prod.stock;
-          const safeCode = prod.codigo.replace(/'/g, "\'");
+          const safeCode = prod.codigo.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
           return `
             <div class="bg-white p-3 rounded-lg border ${reachedLimit ? 'border-orange-300' : 'border-slate-200'} flex items-center justify-between gap-3">
@@ -948,7 +960,7 @@
       const customerId = idInput.value.trim();
 
       if (!customerName || !customerId) {
-        let missingFields = [];
+        const missingFields = [];
         if (!customerName) {
           missingFields.push("Tu Nombre / Empresa");
           nameInput.classList.remove("border-slate-300");
@@ -987,23 +999,14 @@
         return `${index + 1}. [${prod.codigo}] ${prod.producto} - Cant: ${entry.qty} ($${subUsd.toFixed(2)})`;
       }).filter(Boolean);
 
-      const msg = `*PEDIDO - Catálogo Digital Hierro Sammy*
-` +
-        `👤 *Cliente / Empresa:* ${customerName}
-` +
-        `🪪 *Cédula / RIF:* ${customerId}
-` +
-        `💱 *Tasa de Cambio:* ${config.bcvRate.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.
-` +
-        `----------------------------------
-` +
-        lines.join("
-") +
-        `
-----------------------------------
-` +
-        `💰 *TOTAL USD:* $${totalUsd.toFixed(2)}
-` +
+      const msg = `*PEDIDO - Catálogo Digital Hierro Sammy*\n` +
+        `👤 *Cliente / Empresa:* ${customerName}\n` +
+        `🪪 *Cédula / RIF:* ${customerId}\n` +
+        `💱 *Tasa de Cambio:* ${config.bcvRate.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.\n` +
+        `----------------------------------\n` +
+        lines.join("\n") +
+        `\n----------------------------------\n` +
+        `💰 *TOTAL USD:* $${totalUsd.toFixed(2)}\n` +
         `🇻🇪 *TOTAL BS:* Bs. ${(totalUsd * config.bcvRate).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
       window.open(`https://wa.me/${config.whatsappPhone}?text=` + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
