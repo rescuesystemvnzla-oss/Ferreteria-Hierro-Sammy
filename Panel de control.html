@@ -261,7 +261,7 @@
       </div>
       <form onsubmit="saveGithubConfigForm(event)" class="p-5 space-y-3.5 text-xs">
         <p class="text-neutral-600 leading-relaxed">
-          Usa un <strong>Fine-grained Personal Access Token</strong> con permiso <strong>Contents: Read and write</strong> para actualizar directamente <strong>Catalogof.csv</strong>.
+          Usa un <strong>Fine-grained Personal Access Token</strong> con permiso <strong>Contents: Read and write</strong> para actualizar directamente <strong>Catalogof.csv</strong> y subir imágenes al repositorio.
         </p>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -275,7 +275,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block font-bold uppercase text-neutral-700 mb-1">Archivo CSV *</label>
             <input type="text" id="gh-path" required placeholder="Catalogof.csv" class="w-full border border-neutral-300 rounded-lg px-3 py-2 font-mono focus:border-ingco-yellow focus:outline-none" />
@@ -283,6 +283,10 @@
           <div>
             <label class="block font-bold uppercase text-neutral-700 mb-1">Rama (Branch) *</label>
             <input type="text" id="gh-branch" required placeholder="main" class="w-full border border-neutral-300 rounded-lg px-3 py-2 font-mono focus:border-ingco-yellow focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-neutral-700 mb-1">Carpeta Fotos</label>
+            <input type="text" id="gh-img-folder" placeholder="img" class="w-full border border-neutral-300 rounded-lg px-3 py-2 font-mono focus:border-ingco-yellow focus:outline-none" />
           </div>
         </div>
 
@@ -346,7 +350,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold uppercase text-neutral-700 mb-1">1. Código SKU *</label>
-            <input type="text" id="form-codigo" required placeholder="ej. UCS18578" class="w-full border border-neutral-300 rounded-lg px-3 py-2 font-mono uppercase font-bold focus:border-ingco-yellow focus:outline-none" />
+            <input type="text" id="form-codigo" oninput="syncSkuImagePreviewName()" required placeholder="ej. UCS18578" class="w-full border border-neutral-300 rounded-lg px-3 py-2 font-mono uppercase font-bold focus:border-ingco-yellow focus:outline-none" />
           </div>
           <div>
             <label class="block font-bold uppercase text-neutral-700 mb-1">3. Categoría *</label>
@@ -388,12 +392,98 @@
           </div>
         </div>
 
-        <div>
-          <label class="block font-bold uppercase text-neutral-700 mb-1">8. URL de Foto / Imagen</label>
-          <div class="flex items-center gap-3">
-            <input type="text" id="form-foto" oninput="updateModalPhotoPreview()" placeholder="https://i.ibb.co/..." class="flex-1 border border-neutral-300 rounded-lg px-3 py-2 focus:border-ingco-yellow focus:outline-none" />
-            <div class="w-12 h-12 rounded-lg border border-neutral-300 bg-neutral-100 flex items-center justify-center overflow-hidden shrink-0">
-              <img id="form-foto-preview" src="https://placehold.co/80x80/262626/F5A623?text=IMG" alt="Vista previa" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/80x80/262626/F5A623?text=SIN+FOTO'" />
+        <!-- 8. FOTO / IMAGEN: DOS OPCIONES (URL O SUBIR AL REPOSITORIO POR SKU) -->
+        <div class="space-y-2.5 bg-neutral-50 border border-neutral-200 rounded-xl p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="block font-bold uppercase text-neutral-800">8. Foto / Imagen del Producto</label>
+            <div class="inline-flex rounded-lg bg-neutral-200 p-0.5 text-[11px] font-bold">
+              <button
+                type="button"
+                id="tab-foto-url"
+                onclick="setPhotoSourceMode('url')"
+                class="px-2.5 py-1 rounded-md bg-ingco-black text-ingco-yellow transition cursor-pointer"
+              >
+                Ruta por URL
+              </button>
+              <button
+                type="button"
+                id="tab-foto-repo"
+                onclick="setPhotoSourceMode('repo')"
+                class="px-2.5 py-1 rounded-md text-neutral-700 hover:text-black transition cursor-pointer"
+              >
+                Subir a Repositorio (SKU)
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="flex-1 space-y-2">
+              <input
+                type="text"
+                id="form-foto"
+                oninput="updateModalPhotoPreview()"
+                placeholder="https://i.ibb.co/... o ruta en repositorio"
+                class="w-full bg-white border border-neutral-300 rounded-lg px-3 py-2 focus:border-ingco-yellow focus:outline-none"
+              />
+
+              <!-- Panel de subida al repositorio -->
+              <div id="repo-upload-panel" class="hidden bg-white border border-dashed border-neutral-400 rounded-lg p-2.5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span class="text-neutral-600">
+                    Archivo destino: <strong id="repo-target-filename" class="font-mono text-ingco-black">img/SKU.jpg</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onclick="triggerRepoImagePicker()"
+                    class="bg-ingco-black hover:bg-neutral-800 text-ingco-yellow font-bold px-2.5 py-1 rounded transition cursor-pointer"
+                  >
+                    Seleccionar Foto
+                  </button>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                  <span id="selected-image-name" class="text-[11px] text-neutral-500 truncate">Ninguna foto seleccionada</span>
+                  <button
+                    type="button"
+                    id="btn-upload-repo-img"
+                    onclick="uploadSelectedImageToGithub()"
+                    class="bg-emerald-600 hover:bg-emerald-500 text-white font-industrial font-extrabold uppercase px-3 py-1 rounded text-[11px] transition cursor-pointer shrink-0"
+                  >
+                    ↑ Subir al Repo
+                  </button>
+                </div>
+
+                <input
+                  type="file"
+                  id="product-image-file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onchange="handleProductImageSelected(event)"
+                  class="hidden"
+                />
+              </div>
+            </div>
+
+            <!-- Botón IMG interactivo + vista previa -->
+            <div class="flex flex-col items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                id="btn-img-trigger"
+                onclick="handleImgButtonClick()"
+                title="Clic para seleccionar y subir foto al repositorio con el código SKU"
+                class="w-14 h-14 rounded-lg border-2 border-ingco-black bg-ingco-black hover:border-ingco-yellow text-ingco-yellow font-industrial font-black text-xs uppercase flex items-center justify-center overflow-hidden shadow-xs transition cursor-pointer relative group"
+              >
+                <img
+                  id="form-foto-preview"
+                  src="https://placehold.co/80x80/262626/F5A623?text=IMG"
+                  alt="Vista previa"
+                  class="w-full h-full object-cover"
+                  onerror="this.src='https://placehold.co/80x80/262626/F5A623?text=IMG'"
+                />
+                <span class="absolute inset-x-0 bottom-0 bg-black/80 text-[9px] text-ingco-yellow font-bold py-0.5 tracking-wider">
+                  IMG
+                </span>
+              </button>
+              <span class="text-[10px] text-neutral-500 font-medium">Clic en IMG</span>
             </div>
           </div>
         </div>
@@ -429,6 +519,10 @@
     let pendingDeleteIndex = -1;
     let toastTimeout = null;
     let isPushingGithub = false;
+    let isUploadingImage = false;
+    let pendingImageFile = null;
+    let pendingImageDataUrl = "";
+    let photoSourceMode = "url";
 
     const GH_STORAGE_KEY = "ferrepro_github_cfg";
     const GH_TOKEN_KEY = "ferrepro_github_token";
@@ -440,7 +534,8 @@
       owner: "Divalz2025",
       repo: "hierrosammy",
       path: "Catalogof.csv",
-      branch: "main"
+      branch: "main",
+      imgFolder: "img"
     };
 
     const DEFAULT_PRODUCTS = [
@@ -639,7 +734,8 @@
             owner: (parsed.owner || "Divalz2025").trim(),
             repo: (parsed.repo || "hierrosammy").trim(),
             path: (parsed.path || "Catalogof.csv").trim().replace(/^\/+/, ""),
-            branch: (parsed.branch || "main").trim()
+            branch: (parsed.branch || "main").trim(),
+            imgFolder: (parsed.imgFolder || "img").trim().replace(/^\/+|\/+$/g, "") || "img"
           };
         } catch (e) {}
       }
@@ -662,6 +758,7 @@
       document.getElementById("gh-repo").value = githubConfig.repo;
       document.getElementById("gh-path").value = githubConfig.path;
       document.getElementById("gh-branch").value = githubConfig.branch;
+      document.getElementById("gh-img-folder").value = githubConfig.imgFolder || "img";
 
       const token = localStorage.getItem(GH_TOKEN_KEY) || "";
       document.getElementById("gh-token").value = token;
@@ -688,7 +785,8 @@
         owner: document.getElementById("gh-owner").value.trim(),
         repo: document.getElementById("gh-repo").value.trim(),
         path: document.getElementById("gh-path").value.trim().replace(/^\/+/, "") || "Catalogof.csv",
-        branch: document.getElementById("gh-branch").value.trim() || "main"
+        branch: document.getElementById("gh-branch").value.trim() || "main",
+        imgFolder: (document.getElementById("gh-img-folder").value.trim().replace(/^\/+|\/+$/g, "")) || "img"
       };
       localStorage.setItem(GH_STORAGE_KEY, JSON.stringify(githubConfig));
 
@@ -700,6 +798,7 @@
       }
 
       updateGithubBadges();
+      syncSkuImagePreviewName();
       closeGithubModal();
       showToast("Configuración de GitHub guardada.");
     }
@@ -721,6 +820,208 @@
         bytes[i] = binary.charCodeAt(i);
       }
       return new TextDecoder("utf-8").decode(bytes);
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function sanitizeSkuForFilename(skuRaw) {
+      const clean = String(skuRaw || "SKU")
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      return clean || "SKU";
+    }
+
+    function getImageExtension(file) {
+      if (file && file.name && file.name.includes(".")) {
+        const ext = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (ext === "jpeg") return "jpg";
+        if (["jpg", "png", "webp", "gif"].includes(ext)) return ext;
+      }
+      if (file && file.type) {
+        if (file.type === "image/png") return "png";
+        if (file.type === "image/webp") return "webp";
+        if (file.type === "image/gif") return "gif";
+      }
+      return "jpg";
+    }
+
+    function getTargetRepoImagePath(file = pendingImageFile) {
+      const skuName = sanitizeSkuForFilename(document.getElementById("form-codigo").value);
+      const ext = getImageExtension(file);
+      const folder = (githubConfig.imgFolder || "img").replace(/^\/+|\/+$/g, "");
+      return `${folder ? folder + "/" : ""}${skuName}.${ext}`;
+    }
+
+    function syncSkuImagePreviewName() {
+      const label = document.getElementById("repo-target-filename");
+      if (label) {
+        label.textContent = getTargetRepoImagePath(pendingImageFile);
+      }
+    }
+
+    function setPhotoSourceMode(mode) {
+      photoSourceMode = mode;
+      const tabUrl = document.getElementById("tab-foto-url");
+      const tabRepo = document.getElementById("tab-foto-repo");
+      const panelRepo = document.getElementById("repo-upload-panel");
+
+      if (mode === "repo") {
+        tabRepo.className = "px-2.5 py-1 rounded-md bg-ingco-black text-ingco-yellow transition cursor-pointer";
+        tabUrl.className = "px-2.5 py-1 rounded-md text-neutral-700 hover:text-black transition cursor-pointer";
+        panelRepo.classList.remove("hidden");
+        syncSkuImagePreviewName();
+      } else {
+        tabUrl.className = "px-2.5 py-1 rounded-md bg-ingco-black text-ingco-yellow transition cursor-pointer";
+        tabRepo.className = "px-2.5 py-1 rounded-md text-neutral-700 hover:text-black transition cursor-pointer";
+        panelRepo.classList.add("hidden");
+      }
+    }
+
+    function handleImgButtonClick() {
+      if (photoSourceMode !== "repo") {
+        setPhotoSourceMode("repo");
+      }
+      triggerRepoImagePicker();
+    }
+
+    function triggerRepoImagePicker() {
+      const skuVal = document.getElementById("form-codigo").value.trim();
+      if (!skuVal) {
+        showToast("Escribe primero el Código SKU para nombrar la foto.", true);
+        document.getElementById("form-codigo").focus();
+        return;
+      }
+      syncSkuImagePreviewName();
+      document.getElementById("product-image-file").click();
+    }
+
+    function handleProductImageSelected(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("La imagen supera los 5 MB recomendados.", true);
+      }
+
+      pendingImageFile = file;
+      syncSkuImagePreviewName();
+      document.getElementById("selected-image-name").textContent = `${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        pendingImageDataUrl = e.target.result;
+        document.getElementById("form-foto-preview").src = pendingImageDataUrl;
+      };
+      reader.readAsDataURL(file);
+
+      event.target.value = "";
+    }
+
+    async function uploadSelectedImageToGithub(silentIfMissing = false) {
+      if (isUploadingImage) return null;
+
+      if (!pendingImageFile) {
+        if (!silentIfMissing) {
+          showToast("Primero selecciona una foto haciendo clic en IMG o en 'Seleccionar Foto'.", true);
+        }
+        return null;
+      }
+
+      const skuVal = document.getElementById("form-codigo").value.trim();
+      if (!skuVal) {
+        showToast("El Código SKU es obligatorio para nombrar la imagen.", true);
+        return null;
+      }
+
+      if (!navigator.onLine) {
+        showToast("Sin conexión a internet: no se puede subir la imagen al repositorio.", true);
+        return null;
+      }
+
+      const token = localStorage.getItem(GH_TOKEN_KEY) || "";
+      if (!token) {
+        openGithubModal();
+        showToast("Configura tu GitHub Token para subir fotos al repositorio.", true);
+        return null;
+      }
+
+      const btn = document.getElementById("btn-upload-repo-img");
+      isUploadingImage = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Subiendo...";
+      }
+
+      const repoPath = getTargetRepoImagePath(pendingImageFile);
+      const encodedPath = repoPath.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(githubConfig.owner)}/${encodeURIComponent(githubConfig.repo)}/contents/${encodedPath}`;
+      const headers = {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "Content-Type": "application/json"
+      };
+
+      try {
+        let sha = null;
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(githubConfig.branch)}&_=${Date.now()}`, {
+          headers,
+          cache: "no-store"
+        });
+        if (getRes.ok) {
+          const info = await getRes.json();
+          sha = info.sha;
+        } else if (getRes.status !== 404) {
+          const errData = await getRes.json().catch(() => ({}));
+          throw new Error(errData.message || `Error ${getRes.status} al consultar imagen`);
+        }
+
+        const buffer = await pendingImageFile.arrayBuffer();
+        const payload = {
+          message: `Subir foto producto ${sanitizeSkuForFilename(skuVal)} (${repoPath})`,
+          content: arrayBufferToBase64(buffer),
+          branch: githubConfig.branch
+        };
+        if (sha) payload.sha = sha;
+
+        const putRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(payload)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `Error ${putRes.status} al subir imagen`);
+        }
+
+        const rawUrl = `https://raw.githubusercontent.com/${githubConfig.owner}/${githubConfig.repo}/${encodeURIComponent(githubConfig.branch)}/${repoPath}`;
+        document.getElementById("form-foto").value = rawUrl;
+        updateModalPhotoPreview();
+        pendingImageFile = null;
+        pendingImageDataUrl = "";
+        document.getElementById("selected-image-name").textContent = `Subida como ${repoPath}`;
+
+        showToast(`Foto subida al repositorio como ${repoPath}.`);
+        return rawUrl;
+      } catch (err) {
+        showToast(`Error al subir foto: ${err.message}`, true);
+        return null;
+      } finally {
+        isUploadingImage = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "↑ Subir al Repo";
+        }
+      }
     }
 
     function buildCatalogCsvContent() {
@@ -1148,10 +1449,15 @@
     function updateModalPhotoPreview() {
       const url = document.getElementById("form-foto").value.trim();
       const img = document.getElementById("form-foto-preview");
-      img.src = url || "https://placehold.co/80x80/262626/F5A623?text=IMG";
+      img.src = url || pendingImageDataUrl || "https://placehold.co/80x80/262626/F5A623?text=IMG";
     }
 
     function openProductModal(index = -1) {
+      pendingImageFile = null;
+      pendingImageDataUrl = "";
+      document.getElementById("selected-image-name").textContent = "Ninguna foto seleccionada";
+      setPhotoSourceMode("url");
+
       document.getElementById("edit-index").value = index;
       if (index >= 0) {
         const p = products[index];
@@ -1173,6 +1479,7 @@
         document.getElementById("form-precio").value = "";
         document.getElementById("form-foto").value = "";
       }
+      syncSkuImagePreviewName();
       updateModalBcvPreview();
       updateModalPhotoPreview();
       document.getElementById("product-modal").classList.remove("hidden");
@@ -1182,8 +1489,15 @@
       document.getElementById("product-modal").classList.add("hidden");
     }
 
-    function saveProductForm(event) {
+    async function saveProductForm(event) {
       event.preventDefault();
+
+      // Si el usuario eligió una foto para el repositorio y no la había subido aún, la subimos automáticamente al guardar
+      if (pendingImageFile) {
+        const uploadedUrl = await uploadSelectedImageToGithub(true);
+        if (!uploadedUrl) return;
+      }
+
       const idx = parseInt(document.getElementById("edit-index").value, 10);
       const precioDolar = parseFloat(document.getElementById("form-precio").value) || 0;
       const tasaCambio = Number(config.bcvRate);
@@ -1210,7 +1524,7 @@
       saveLocalBackup(false);
       closeProductModal();
       updateUI();
-      showToast("Producto guardado en respaldo local. Pulsa 'Guardar en GitHub' para actualizar Catalogof.csv.");
+      showToast("Producto guardado en respaldo local. Pulsa '☁ Actualizar BD' para guardar en GitHub.");
     }
 
     function requestDeleteProduct(index) {
