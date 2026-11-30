@@ -1,1 +1,2 @@
-NOMBRE ;CEDULA ;USUARIO;CLAVE;TELEFONO ;DIRECCION;SEDEArmando Diaz;v-19755194;adiaz;123456;4144077442;Av Las Ferias;Pricipal
+﻿id;usuario;clave;nombre;rol;estado
+"USR-1796003918108";"Ardiazv13";"123456";"Armando Diaz";"CAJERO";"ACTIVO"
