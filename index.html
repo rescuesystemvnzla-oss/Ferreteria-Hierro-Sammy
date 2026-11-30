@@ -193,7 +193,7 @@
           HERRAMIENTAS Y MATERIALES <span class="text-samy-silver underline decoration-samy-chrome/60 decoration-4 underline-offset-4">DE ALTA RESISTENCIA</span>
         </h1>
         <p class="text-slate-200 text-sm sm:text-base mb-6 max-w-xl mx-auto lg:mx-0">
-          Consulta disponibilidad real, especificaciones detalladas y precios actualizados al instante desde nuestro inventario oficial <strong>Hierro Sammy</strong>. Arma tu cotización y envíala directo por WhatsApp.
+          Consulta disponibilidad real, especificaciones detalladas y precios actualizados al instante desde nuestro catálogo oficial <strong>Hierro Sammy</strong>. Arma tu cotización y envíala directo por WhatsApp.
         </p>
         <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
           <a href="#catalogo-section" class="bg-gradient-to-r from-slate-100 to-slate-300 hover:from-white hover:to-slate-200 text-samy-deep font-industrial font-extrabold uppercase px-6 py-3 rounded text-sm sm:text-base tracking-wide transition shadow-lg border border-white">
@@ -206,7 +206,7 @@
         <div class="bg-samy-steel/90 border-l-4 border-samy-silver p-4 rounded-r shadow-lg backdrop-blur-xs">
           <div class="text-slate-300 text-xs font-semibold uppercase">Productos Activos</div>
           <div id="stat-total-products" class="font-industrial font-black text-2xl sm:text-3xl text-white mt-0.5">0</div>
-          <div class="text-[11px] text-samy-silver mt-0.5">Sincronizado con GitHub</div>
+          <div class="text-[11px] text-samy-silver mt-0.5">Sincronizado con Catalogof.csv</div>
         </div>
         <div class="bg-samy-steel/90 border-l-4 border-emerald-400 p-4 rounded-r shadow-lg backdrop-blur-xs">
           <div class="text-slate-300 text-xs font-semibold uppercase">Disponibilidad</div>
@@ -234,7 +234,7 @@
 
     <div id="empty-state" class="hidden bg-white rounded-xl border-2 border-dashed border-slate-300 p-12 text-center my-6">
       <h3 class="font-industrial font-extrabold text-xl uppercase text-samy-deep mb-1">No se encontraron productos</h3>
-      <p class="text-sm text-slate-500 mb-4">Verifica que el archivo <strong>Inventario.csv</strong> esté en el repositorio <strong>Ferreteria-Hierro-Sammy</strong> y que los encabezados coincidan con los datos del inventario.</p>
+      <p class="text-sm text-slate-500 mb-4">Verifica que el archivo <strong>Catalogof.csv</strong> esté en el repositorio junto a <strong>index.html</strong> y que contenga la columna <strong>TASA DE CAMBIO</strong> y los datos del catálogo.</p>
       <p id="csv-debug-info" class="text-xs text-slate-400 font-mono mb-4"></p>
       <button onclick="resetFilters()" class="bg-samy-navy text-white font-industrial font-bold uppercase px-4 py-2 rounded text-xs cursor-pointer">Restablecer Filtros</button>
     </div>
@@ -390,10 +390,10 @@
       bcvRate: 0,
       whatsappPhone: "584144077442",
       csvSources: [
-        `./Inventario.csv?v=${Date.now()}`,
-        `Inventario.csv?v=${Date.now()}`,
-        `https://raw.githubusercontent.com/rescuesystemvnzla-oss/Ferreteria-Hierro-Sammy/main/Inventario.csv?v=${Date.now()}`,
-        `https://raw.githubusercontent.com/rescuesystemvnzla-oss/Ferreteria-Hierro-Sammy/master/Inventario.csv?v=${Date.now()}`
+        `./Catalogof.csv?v=${Date.now()}`,
+        `Catalogof.csv?v=${Date.now()}`,
+        `https://raw.githubusercontent.com/rescuesystemvnzla-oss/Ferreteria-Hierro-Sammy/main/Catalogof.csv?v=${Date.now()}`,
+        `https://raw.githubusercontent.com/rescuesystemvnzla-oss/Ferreteria-Hierro-Sammy/master/Catalogof.csv?v=${Date.now()}`
       ]
     };
 
@@ -407,7 +407,7 @@
         }
       }
 
-      await loadInventoryCsv();
+      await loadCatalogCsv();
 
       updateHeaderUI();
       renderCategoryTabs();
@@ -416,7 +416,7 @@
       validateQuoteForm();
     }
 
-    async function loadInventoryCsv() {
+    async function loadCatalogCsv() {
       let loaded = false;
       let lastStatus = "";
 
@@ -436,7 +436,7 @@
           }
         } catch (error) {
           lastStatus = `${url}: ${error.message}`;
-          console.warn("Error leyendo Inventario.csv desde:", url, error);
+          console.warn("Error leyendo Catalogof.csv desde:", url, error);
         }
       }
 
@@ -444,7 +444,7 @@
         document.getElementById("display-bcv-rate").textContent = "Error CSV";
         document.getElementById("bcv-status-dot").classList.replace("bg-emerald-400", "bg-red-500");
         document.getElementById("csv-debug-info").textContent = lastStatus;
-        showToast("No se pudo cargar Inventario.csv. Si abres el archivo en local, usa un servidor (Live Server / GitHub Pages).", "error");
+        showToast("No se pudo cargar Catalogof.csv. Si abres el archivo en local, usa un servidor (Live Server / GitHub Pages).", "error");
       }
     }
 
@@ -522,11 +522,11 @@
 
       if (rows.length < 2) return;
 
-      // Buscar la fila de encabezados (por si hay filas vacías o título arriba)
+      // Buscar la fila de encabezados
       let headerRowIndex = 0;
       for (let r = 0; r < Math.min(rows.length, 5); r++) {
         const norm = rows[r].map(normalizeHeader);
-        if (norm.some(h => h.includes("CODIGO") || h.includes("PRODUCTO") || h.includes("NOMBRE") || h.includes("TASA"))) {
+        if (norm.some(h => h.includes("CODIGO") || h.includes("PRODUCTO") || h.includes("NOMBRE") || h.includes("TASA DE CAMBIO"))) {
           headerRowIndex = r;
           break;
         }
@@ -541,7 +541,8 @@
         return partialIdx !== -1 ? partialIdx : fallbackIndex;
       };
 
-      const tasaColIndex = findCol(["TASA DE CAMBIO", "TASA_DE_CAMBIO", "TASA BCV", "TASA"], -1);
+      // Priorizar estrictamente la columna "TASA DE CAMBIO"
+      const tasaColIndex = findCol(["TASA DE CAMBIO", "TASA_DE_CAMBIO"], -1);
       const codeIdx = findCol(["CODIGO", "COD", "SKU", "ID", "REF"], 0);
       const nameIdx = findCol(["PRODUCTO", "NOMBRE", "ARTICULO", "DESCRIPCION CORTA"], 1);
       const catIdx = findCol(["CATEGORIA", "DEPARTAMENTO", "LINEA", "GRUPO"], 2);
@@ -551,6 +552,7 @@
       const bsIdx = findCol(["PRECIO BS", "BOLIVARES", "PRECIO BCV", "BS"], 6);
       const imgIdx = findCol(["FOTO", "IMAGEN", "URL", "IMG"], 7);
 
+      config.bcvRate = 0;
       if (tasaColIndex !== -1) {
         for (let i = headerRowIndex + 1; i < rows.length; i++) {
           const parsedTasa = parseNumericValue(rows[i][tasaColIndex]);
@@ -596,7 +598,7 @@
 
       products = parsedProducts;
       document.getElementById("csv-debug-info").textContent =
-        `Columnas detectadas: [${headers.join(" | ")}] • Filas leídas: ${parsedProducts.length}`;
+        `TASA DE CAMBIO: ${config.bcvRate || "No encontrada"} • Columnas detectadas: [${headers.join(" | ")}] • Filas leídas: ${parsedProducts.length}`;
     }
 
     function getProductStockStatus(item) {
