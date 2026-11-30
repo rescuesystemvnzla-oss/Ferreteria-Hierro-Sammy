@@ -1,4 +1,5 @@
 ﻿NUMERO;FECHA;ATENDIDO_POR;CLIENTE;CEDULA_RIF;TASA_BCV;SUBTOTAL_USD;DESCUENTO_USD;IVA_USD;TOTAL_USD;TOTAL_BS;METODOS_PAGO;ESTADO;MOTIVO_REVERSO;ITEMS
+"#000004";"29/11/2026, 11:46:01 p. m.";"Betania Valdez";"Armando Diaz";"V-19755194";"926,3592";"90";"0";"14,4";"104,4";"96711,9";"Pago Móvil (Bs.): 104.4 [Ref: 15648646]";"EMITIDA";"";"[UCDLI20453] Taladro inalámbrico sin escobillas x3 ($90.00)"
 "#000003";"29/11/2026, 10:47:20 p. m.";"Armando Diaz";"Armando Diaz";"V-19755194";"926,3592";"66";"0";"10,56";"76,56";"70922,06";"Pago Móvil (Bs.): 70922.06 [Ref: 55845658]";"EMITIDA";"";"[CDLI206021] Taladro Inalámbrico Compacto Sin Escobillas x3 ($66.00)"
 "#000002";"29/11/2026, 10:02:28 p. m.";"NO REGISTRADO";"Armando Diaz";"04144077442";"926,3592";"25";"0";"4";"29";"26864,42";"Pago Móvil (Bs.): 26864.42 [Ref: 568452236]";"EMITIDA";"";"[CDLI204531] Taladro inalámbrico sin escobillas x1 ($25.00)"
 "#000001";"23/11/2026, 2:45:33 p. m.";"NO REGISTRADO";"Armando Diaz";"V-19755194";"919,82";"1112,5";"0";"0";"1112,5";"1023299,75";"Efectivo Divisas ($): 1113";"EMITIDA";"";""
