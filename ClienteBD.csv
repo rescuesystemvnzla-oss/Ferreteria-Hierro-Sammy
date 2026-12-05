@@ -1,2 +1,2 @@
-﻿CEDULA_RIF;NOMBRE_EMPRESA;TELEFONO;DIRECCION
-"V-19755194";"Armando Diaz";"04144077442";"Av Las Ferias"
+﻿id;nombre;doc;telefono;direccion
+"CLI-1-V-19755194";"Armando Diaz";"V-19755194";"04144077442";"San Diego"
