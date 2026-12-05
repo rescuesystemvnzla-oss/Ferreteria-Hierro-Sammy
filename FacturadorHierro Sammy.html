@@ -65,10 +65,73 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- PANTALLA DE BLOQUEO / INICIO DE SESIÓN (UsuarioBD.csv) -->
+  <div id="system-lock-screen" class="fixed inset-0 z-50 bg-samy-deep/95 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border-2 border-samy-navy">
+      <div class="bg-samy-dark text-white px-6 py-4 border-b-4 border-samy-chrome flex items-center gap-3.5">
+        <div class="logo-glow-wrapper px-2 py-1 rounded-lg border border-slate-300 shrink-0">
+          <img src="https://i.ibb.co/9kJ1CHYC/logo-transparete.png" alt="Hierro Sammy" class="h-10 w-auto object-contain" />
+        </div>
+        <div>
+          <div class="font-industrial font-black text-xl uppercase tracking-wide leading-none">
+            HIERRO <span class="text-samy-silver">SAMMY, C.A</span>
+          </div>
+          <div class="text-[11px] text-samy-chrome font-bold uppercase tracking-wider mt-1">
+            🔒 Sistema Bloqueado • Acceso con UsuarioBD.csv
+          </div>
+        </div>
+      </div>
+
+      <form onsubmit="handleSystemLogin(event)" class="p-6 space-y-4 text-xs">
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 flex items-center justify-between gap-2">
+          <span id="users-db-status" class="text-[11px] font-semibold text-slate-600">Cargando UsuarioBD.csv...</span>
+          <button type="button" onclick="syncUsersFromGithub(true)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-2.5 py-1 rounded text-[11px] cursor-pointer shrink-0">
+            ↻ Recargar
+          </button>
+        </div>
+
+        <div>
+          <label class="block font-bold uppercase text-slate-700 mb-1">Usuario *</label>
+          <input
+            type="text"
+            id="login-username-input"
+            required
+            autocomplete="username"
+            placeholder="Ingresa tu usuario"
+            class="w-full bg-slate-50 border-2 border-slate-300 focus:border-samy-navy focus:bg-white rounded-lg px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block font-bold uppercase text-slate-700 mb-1">Clave *</label>
+          <input
+            type="password"
+            id="login-password-input"
+            required
+            autocomplete="current-password"
+            placeholder="Ingresa tu clave"
+            class="w-full bg-slate-50 border-2 border-slate-300 focus:border-samy-navy focus:bg-white rounded-lg px-3.5 py-2.5 text-sm font-mono font-bold text-slate-900 focus:outline-none"
+          />
+        </div>
+
+        <p id="login-error-msg" class="hidden text-red-600 font-bold text-xs bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="openGithubConfigModal()" class="text-slate-600 hover:text-samy-navy font-bold underline cursor-pointer">
+            Configurar GitHub
+          </button>
+          <button type="submit" class="bg-samy-navy hover:bg-samy-royal text-white font-industrial font-black uppercase px-6 py-2.5 rounded-lg text-sm shadow cursor-pointer">
+            🔓 Ingresar al Sistema
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOP BAR -->
   <div class="bg-samy-deep text-white border-b border-slate-800 text-xs sm:text-sm py-2 px-4">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 flex-wrap">
         <span class="inline-flex items-center gap-1.5 bg-samy-steel px-2.5 py-1 rounded border border-slate-600/60">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span class="text-slate-200 font-medium">Tasa BCV:</span>
@@ -77,10 +140,20 @@
         <button onclick="openRateModal()" class="text-[11px] bg-slate-700 hover:bg-slate-600 text-white px-2 py-1 rounded font-bold transition cursor-pointer">
           ✎ Ajustar Tasa
         </button>
+        <span class="inline-flex items-center gap-1.5 bg-sky-950 text-sky-200 border border-sky-700 px-2.5 py-1 rounded text-[11px] font-bold">
+          <span>👤 Atendido por:</span>
+          <strong id="display-cashier-name" class="uppercase text-white">NO ASIGNADO</strong>
+        </span>
+        <button onclick="lockSystem()" class="text-[11px] bg-red-950 hover:bg-red-800 text-red-200 border border-red-700 px-2.5 py-1 rounded font-bold transition cursor-pointer">
+          🔒 Bloquear / Salir
+        </button>
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <button onclick="openGithubConfigModal()" id="github-status-badge" class="bg-samy-steel hover:bg-samy-royal text-slate-200 border border-slate-600 px-2.5 py-1 rounded font-mono text-[11px] font-bold transition cursor-pointer">
           🐙 GitHub CSV: Config
+        </button>
+        <button onclick="openLocalBackupModal()" id="local-backup-badge" class="bg-amber-900/90 hover:bg-amber-800 text-amber-200 border border-amber-600 px-2.5 py-1 rounded font-mono text-[11px] font-bold transition cursor-pointer" title="Vincular carpeta o archivo en la PC para respaldo automático">
+          💾 Respaldo PC: Sin vincular
         </button>
         <span id="invoice-counter-badge" class="bg-samy-navy text-samy-silver border border-slate-600 px-2.5 py-1 rounded font-mono text-xs font-bold">
           Próxima Factura: #000001
@@ -194,7 +267,12 @@
               <span class="w-2 h-5 bg-samy-navy rounded-xs inline-block"></span>
               2. Agregar Productos a Facturar
             </h2>
-            <span class="text-[11px] text-slate-500 font-semibold">Presiona <kbd class="bg-slate-200 px-1.5 py-0.5 rounded font-mono text-slate-800">Enter</kbd> para agregar rápido</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="syncInventoryFromGithub(true)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-2.5 py-1 rounded text-[11px] transition cursor-pointer" title="Sincronizar stock actualizado desde Catalogof.csv">
+                ↻ Sincronizar Stock
+              </button>
+              <span class="text-[11px] text-slate-500 font-semibold hidden sm:inline">Presiona <kbd class="bg-slate-200 px-1.5 py-0.5 rounded font-mono text-slate-800">Enter</kbd></span>
+            </div>
           </div>
 
           <div class="relative mb-4">
@@ -300,6 +378,10 @@
 
           <!-- RESUMEN FINANCIERO -->
           <div class="bg-samy-deep text-white rounded-xl p-4 mb-4 border border-slate-700 space-y-1.5">
+            <div class="flex justify-between items-center text-xs text-slate-300">
+              <span>Atendido por:</span>
+              <strong id="summary-cashier-name" class="text-sky-300 uppercase">NO ASIGNADO</strong>
+            </div>
             <div class="flex justify-between items-center text-xs text-slate-300">
               <span>Artículos en lista:</span>
               <strong id="summary-items-count" class="text-white">0 unid.</strong>
@@ -475,8 +557,11 @@
             <button type="button" onclick="exportInvoicesCsv()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-industrial font-extrabold uppercase px-3.5 py-2 rounded-lg text-xs transition shadow cursor-pointer">
               ↓ Exportar CSV
             </button>
+            <button type="button" onclick="openLocalBackupModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-industrial font-extrabold uppercase px-3.5 py-2 rounded-lg text-xs transition shadow cursor-pointer">
+              💾 Respaldo Local PC
+            </button>
             <button type="button" onclick="exportInvoicesJson()" class="bg-samy-navy hover:bg-samy-royal text-white font-industrial font-extrabold uppercase px-3.5 py-2 rounded-lg text-xs transition shadow cursor-pointer">
-              ↓ Respaldo JSON
+              ↓ Respaldo Completo JSON
             </button>
           </div>
         </div>
@@ -487,7 +572,7 @@
               type="text"
               id="db-invoice-search"
               oninput="renderInvoicesDatabase()"
-              placeholder="Buscar por Nro. de factura (#000001), Cédula/RIF o Cliente..."
+              placeholder="Buscar por Nro. de factura (#000001), Atendido por, Cédula/RIF o Cliente..."
               class="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2 text-xs font-medium focus:border-samy-navy focus:outline-none"
             />
           </div>
@@ -518,6 +603,7 @@
               <tr class="bg-samy-dark text-white font-industrial text-xs uppercase">
                 <th class="py-2.5 px-3">Factura</th>
                 <th class="py-2.5 px-3">Fecha / Hora</th>
+                <th class="py-2.5 px-3">Atendido por</th>
                 <th class="py-2.5 px-3">Cliente / RIF</th>
                 <th class="py-2.5 px-3">Método de Pago</th>
                 <th class="py-2.5 px-3 text-right">Total USD</th>
@@ -600,7 +686,7 @@
             type="text"
             id="invoice-history-search"
             oninput="renderInvoiceHistory()"
-            placeholder="Buscar factura por Nro. (#000001), Cédula/RIF o Nombre del cliente..."
+            placeholder="Buscar factura por Nro. (#000001), Atendido por, Cédula/RIF o Nombre del cliente..."
             class="w-full sm:w-96 bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2 text-xs font-medium focus:border-samy-navy focus:outline-none"
           />
         </div>
@@ -611,6 +697,7 @@
               <tr class="bg-samy-dark text-white font-industrial text-xs uppercase">
                 <th class="py-2.5 px-3">Nro. Factura</th>
                 <th class="py-2.5 px-3">Fecha y Hora</th>
+                <th class="py-2.5 px-3">Atendido por</th>
                 <th class="py-2.5 px-3">Cliente</th>
                 <th class="py-2.5 px-3 text-right">Total $</th>
                 <th class="py-2.5 px-3 text-right">Total Bs.</th>
@@ -662,7 +749,64 @@
     </div>
   </div>
 
-  <!-- MODAL: CONFIGURACIÓN GITHUB (ClienteBD.csv y facturas.csv) -->
+  <!-- MODAL: RESPALDO LOCAL EN LA PC (File System Access API + Descarga Directa) -->
+  <div id="local-backup-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full overflow-hidden shadow-2xl border-2 border-samy-navy">
+      <div class="bg-samy-dark text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-samy-chrome">
+        <h3 class="font-industrial font-black text-base uppercase">💾 Respaldo Local en la PC (Sin depender del navegador)</h3>
+        <button type="button" onclick="closeLocalBackupModal()" class="text-slate-300 hover:text-white font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 space-y-1.5">
+          <div class="font-bold uppercase text-samy-deep">Estado del Respaldo en Disco Duro:</div>
+          <div id="local-backup-status-detail" class="text-slate-600 font-medium">
+            No has vinculado una carpeta o archivo en tu PC todavía.
+          </div>
+          <div id="local-backup-last-saved" class="text-[11px] text-slate-500"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="font-bold uppercase text-slate-700">Opción 1: Carpeta Automática en tu PC (Recomendado)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Selecciona una carpeta de tu computadora (por ejemplo <code class="bg-slate-100 px-1 rounded font-mono">Documentos/Respaldo_Hierro_Sammy</code>). Cada vez que emitas o reverses una factura, o registres/edites un cliente, el sistema grabará directamente en tu disco duro:
+            <strong>facturas.csv</strong>, <strong>ClienteBD.csv</strong>, <strong>Catalogof.csv</strong> y <strong>Respaldo_Completo_HierroSammy.json</strong>.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="linkPcBackupDirectory()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-industrial font-extrabold uppercase px-4 py-2.5 rounded-lg shadow cursor-pointer">
+              📁 Vincular Carpeta de la PC
+            </button>
+            <button type="button" onclick="linkPcBackupSingleFile()" class="bg-samy-navy hover:bg-samy-royal text-white font-industrial font-extrabold uppercase px-4 py-2.5 rounded-lg shadow cursor-pointer">
+              📄 Vincular Archivo Único (.json)
+            </button>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3 space-y-2">
+          <div class="font-bold uppercase text-slate-700">Opción 2: Grabado Manual / Restaurar desde PC</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="saveLocalPcBackupNow(true)" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-3.5 py-2 rounded-lg cursor-pointer">
+              💾 Grabar Respaldo Ahora en PC
+            </button>
+            <label class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3.5 py-2 rounded-lg cursor-pointer inline-flex items-center gap-1.5">
+              <span>📂 Restaurar desde archivo PC</span>
+              <input type="file" accept=".json" onchange="restoreFromPcBackupFile(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center pt-3 border-t border-slate-200">
+          <button type="button" onclick="unlinkPcBackup()" class="text-red-600 hover:underline font-bold cursor-pointer">
+            Desvincular carpeta/archivo
+          </button>
+          <button type="button" onclick="closeLocalBackupModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-lg cursor-pointer">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURACIÓN GITHUB (UsuarioBD.csv, ClienteBD.csv y facturas.csv) -->
   <div id="github-config-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-2xl border-2 border-samy-navy">
       <div class="bg-samy-dark text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-samy-chrome">
@@ -680,7 +824,21 @@
             <input type="text" id="gh-repo" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono text-xs" />
           </div>
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold uppercase text-slate-700 mb-1">CSV Usuarios</label>
+            <input type="text" id="gh-users-path" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono text-xs" />
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-slate-700 mb-1">Rama</label>
+            <input type="text" id="gh-branch" placeholder="main" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono text-xs" />
+          </div>
+        </div>
         <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-bold uppercase text-slate-700 mb-1">CSV Inventario</label>
+            <input type="text" id="gh-inventory-path" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono text-xs" />
+          </div>
           <div>
             <label class="block font-bold uppercase text-slate-700 mb-1">CSV Clientes</label>
             <input type="text" id="gh-clients-path" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono text-xs" />
@@ -689,15 +847,11 @@
             <label class="block font-bold uppercase text-slate-700 mb-1">CSV Facturas</label>
             <input type="text" id="gh-invoices-path" required class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono text-xs" />
           </div>
-          <div>
-            <label class="block font-bold uppercase text-slate-700 mb-1">Rama</label>
-            <input type="text" id="gh-branch" placeholder="main" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-mono text-xs" />
-          </div>
         </div>
         <div>
           <label class="block font-bold uppercase text-slate-700 mb-1">Personal Access Token (Read &amp; Write Contents)</label>
           <input type="password" id="gh-token" placeholder="ghp_... o github_pat_..." class="w-full border border-slate-300 rounded-lg px-3 py-2 font-mono text-xs" />
-          <p class="text-[11px] text-slate-500 mt-1">Se guarda solo en este navegador (`localStorage`). Con token puede leer y reescribir <strong>ClienteBD.csv</strong> y <strong>facturas.csv</strong>.</p>
+          <p class="text-[11px] text-slate-500 mt-1">Se guarda solo en este navegador (`localStorage`). Lee <strong>UsuarioBD.csv</strong> y sincroniza <strong>ClienteBD.csv</strong> y <strong>facturas.csv</strong>.</p>
         </div>
         <div class="flex justify-between items-center pt-3 border-t">
           <button type="button" onclick="clearGithubToken()" class="text-red-600 hover:underline font-bold cursor-pointer">Borrar Token</button>
@@ -820,17 +974,22 @@
       CONFIG: "ferrepro_config",
       CLIENTS: "hierrosammy_clients",
       INVOICES: "hierrosammy_invoices",
+      USERS: "hierrosammy_users",
       PIN: "hierrosammy_supervisor_pin",
-      GITHUB: "hierrosammy_github_clients_cfg"
+      GITHUB: "hierrosammy_github_clients_cfg",
+      CASHIER: "hierrosammy_cashier"
     };
 
     const DEFAULT_GITHUB = {
       owner: "rescuesystemvnzla-oss",
       repo: "Ferreteria-Hierro-Sammy",
+      usersPath: "UsuarioBD.csv",
+      inventoryPath: "Catalogof.csv",
       clientsPath: "ClienteBD.csv",
       invoicesPath: "facturas.csv",
       branch: "",
       token: "",
+      inventorySha: "",
       clientsSha: "",
       invoicesSha: ""
     };
@@ -839,23 +998,186 @@
     let products = [];
     let clients = [];
     let invoices = [];
+    let systemUsers = [];
     let currentItems = [];
     let selectedClient = null;
+    let activeCashier = "";
+    let isSystemUnlocked = false;
     let bcvRate = 918.77;
     let isReversalUnlocked = false;
     let activeReceiptInvoice = null;
     let githubCfg = { ...DEFAULT_GITHUB };
 
+    // ==========================================
+    // AUTENTICACIÓN CON UsuarioBD.csv Y "ATENDIDO POR"
+    // ==========================================
+    function parseUsersCsv(csvText) {
+      const cleanText = String(csvText || "").replace(/^\uFEFF/, "");
+      const lines = cleanText.split(/\r?\n/).filter(l => l.trim() !== "");
+      if (lines.length === 0) return [];
+
+      const firstLine = lines[0];
+      const semiCount = (firstLine.match(/;/g) || []).length;
+      const commaCount = (firstLine.match(/,/g) || []).length;
+      const delim = semiCount >= commaCount ? ";" : ",";
+
+      const headers = parseCsvLine(firstLine, delim).map(h =>
+        h.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
+      );
+
+      const hasHeader = headers.some(h =>
+        ["usuario", "user", "login", "clave", "password", "pass", "contrasena", "nombre", "name", "cajero"].includes(h)
+      );
+
+      const idx = (names, fallback) => {
+        for (const n of names) {
+          const i = headers.indexOf(n);
+          if (i !== -1) return i;
+        }
+        return fallback;
+      };
+
+      const userCol = hasHeader ? idx(["usuario", "user", "login", "username", "codigo"], 0) : 0;
+      const passCol = hasHeader ? idx(["clave", "password", "pass", "contrasena", "pin"], 1) : 1;
+      const nameCol = hasHeader ? idx(["nombre", "name", "nombre_completo", "cajero", "empleado"], 2) : 2;
+      const startRow = hasHeader ? 1 : 0;
+
+      const parsed = [];
+      for (let i = startRow; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i], delim);
+        const username = (cols[userCol] || "").trim();
+        const password = (cols[passCol] || "").trim();
+        const name = (cols[nameCol] || "").trim() || username;
+        if (!username && !password) continue;
+
+        parsed.push({
+          username,
+          password,
+          name
+        });
+      }
+      return parsed;
+    }
+
+    async function syncUsersFromGithub(notify = false) {
+      const filePath = githubCfg.usersPath || "UsuarioBD.csv";
+      const statusEl = document.getElementById("users-db-status");
+      try {
+        const meta = await fetchGithubFileMeta(filePath);
+        const csvContent = base64DecodeUtf8(meta.content || "");
+        const parsed = parseUsersCsv(csvContent);
+        if (parsed.length > 0) {
+          systemUsers = parsed;
+          localStorage.setItem(KEYS.USERS, JSON.stringify(systemUsers));
+        }
+        if (statusEl) {
+          statusEl.textContent = `✔ ${filePath}: ${systemUsers.length} usuario(s) cargado(s)`;
+          statusEl.className = "text-[11px] font-semibold text-emerald-700";
+        }
+        if (notify) showToast(`Usuarios cargados desde ${filePath}.`);
+      } catch (err) {
+        try {
+          const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(githubCfg.owner)}/${encodeURIComponent(githubCfg.repo)}/${encodeURIComponent(githubCfg.branch || "main")}/${filePath.split("/").map(encodeURIComponent).join("/")}?t=${Date.now()}`;
+          const rRes = await fetch(rawUrl, { cache: "no-store" });
+          if (rRes.ok) {
+            const csvText = await rRes.text();
+            const parsed = parseUsersCsv(csvText);
+            if (parsed.length > 0) {
+              systemUsers = parsed;
+              localStorage.setItem(KEYS.USERS, JSON.stringify(systemUsers));
+            }
+            if (statusEl) {
+              statusEl.textContent = `✔ ${filePath}: ${systemUsers.length} usuario(s) cargado(s)`;
+              statusEl.className = "text-[11px] font-semibold text-emerald-700";
+            }
+            if (notify) showToast(`Usuarios cargados desde ${filePath}.`);
+            return;
+          }
+        } catch (_) {}
+
+        if (systemUsers.length === 0) {
+          systemUsers = [{ username: "admin", password: "1234", name: "Administrador Hierro Sammy" }];
+        }
+        if (statusEl) {
+          statusEl.textContent = `⚠ Sin conexión a ${filePath} (${systemUsers.length} local)`;
+          statusEl.className = "text-[11px] font-semibold text-amber-700";
+        }
+        if (notify) showToast(`No se pudo leer ${filePath}: ${err.message}`, "error");
+      }
+    }
+
+    function applyLockScreenState() {
+      const lockEl = document.getElementById("system-lock-screen");
+      if (!lockEl) return;
+      lockEl.classList.toggle("hidden", isSystemUnlocked);
+      if (!isSystemUnlocked) {
+        const errEl = document.getElementById("login-error-msg");
+        if (errEl) errEl.classList.add("hidden");
+        setTimeout(() => {
+          const uInput = document.getElementById("login-username-input");
+          if (uInput) uInput.focus();
+        }, 80);
+      }
+    }
+
+    function handleSystemLogin(event) {
+      event.preventDefault();
+      const userInput = document.getElementById("login-username-input").value.trim().toLowerCase();
+      const passInput = document.getElementById("login-password-input").value;
+      const errEl = document.getElementById("login-error-msg");
+
+      const matched = systemUsers.find(u =>
+        String(u.username || "").trim().toLowerCase() === userInput &&
+        String(u.password || "") === passInput
+      );
+
+      if (!matched) {
+        errEl.textContent = "Usuario o clave incorrectos según UsuarioBD.csv.";
+        errEl.classList.remove("hidden");
+        document.getElementById("login-password-input").value = "";
+        document.getElementById("login-password-input").focus();
+        return;
+      }
+
+      activeCashier = String(matched.name || matched.username || "").trim();
+      localStorage.setItem(KEYS.CASHIER, activeCashier);
+      isSystemUnlocked = true;
+      updateCashierUI();
+      applyLockScreenState();
+      document.getElementById("login-password-input").value = "";
+      showToast(`Bienvenido, ${activeCashier}`);
+    }
+
+    function lockSystem() {
+      isSystemUnlocked = false;
+      isReversalUnlocked = false;
+      document.getElementById("login-password-input").value = "";
+      applyLockScreenState();
+      showToast("Sistema bloqueado.");
+    }
+
+    function updateCashierUI() {
+      const displayLabel = activeCashier || "NO ASIGNADO";
+      const topEl = document.getElementById("display-cashier-name");
+      const sumEl = document.getElementById("summary-cashier-name");
+      if (topEl) topEl.textContent = displayLabel;
+      if (sumEl) sumEl.textContent = displayLabel;
+    }
+
     function loadGithubConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem(KEYS.GITHUB) || "{}");
+        const sharedToken = (saved.token || localStorage.getItem("ferrepro_github_token") || "").trim();
         githubCfg = {
           owner: (saved.owner || DEFAULT_GITHUB.owner).trim(),
           repo: (saved.repo || DEFAULT_GITHUB.repo).trim(),
+          usersPath: (saved.usersPath || DEFAULT_GITHUB.usersPath).trim().replace(/^\/+/, ""),
+          inventoryPath: (saved.inventoryPath || DEFAULT_GITHUB.inventoryPath).trim().replace(/^\/+/, ""),
           clientsPath: (saved.clientsPath || saved.path || DEFAULT_GITHUB.clientsPath).trim().replace(/^\/+/, ""),
           invoicesPath: (saved.invoicesPath || DEFAULT_GITHUB.invoicesPath).trim().replace(/^\/+/, ""),
           branch: (saved.branch || "").trim(),
-          token: (saved.token || "").trim(),
+          token: sharedToken,
+          inventorySha: (saved.inventorySha || "").trim(),
           clientsSha: (saved.clientsSha || saved.sha || "").trim(),
           invoicesSha: (saved.invoicesSha || "").trim()
         };
@@ -884,6 +1206,8 @@
     function openGithubConfigModal() {
       document.getElementById("gh-owner").value = githubCfg.owner;
       document.getElementById("gh-repo").value = githubCfg.repo;
+      document.getElementById("gh-users-path").value = githubCfg.usersPath;
+      document.getElementById("gh-inventory-path").value = githubCfg.inventoryPath;
       document.getElementById("gh-clients-path").value = githubCfg.clientsPath;
       document.getElementById("gh-invoices-path").value = githubCfg.invoicesPath;
       document.getElementById("gh-branch").value = githubCfg.branch;
@@ -906,13 +1230,20 @@
       event.preventDefault();
       githubCfg.owner = document.getElementById("gh-owner").value.trim();
       githubCfg.repo = document.getElementById("gh-repo").value.trim();
+      githubCfg.usersPath = document.getElementById("gh-users-path").value.trim().replace(/^\/+/, "");
+      githubCfg.inventoryPath = document.getElementById("gh-inventory-path").value.trim().replace(/^\/+/, "");
       githubCfg.clientsPath = document.getElementById("gh-clients-path").value.trim().replace(/^\/+/, "");
       githubCfg.invoicesPath = document.getElementById("gh-invoices-path").value.trim().replace(/^\/+/, "");
       githubCfg.branch = document.getElementById("gh-branch").value.trim();
       githubCfg.token = document.getElementById("gh-token").value.trim();
       persistGithubConfig();
       closeGithubConfigModal();
-      await Promise.all([syncClientsFromGithub(true), syncInvoicesFromGithub(true)]);
+      await Promise.all([
+        syncUsersFromGithub(true),
+        syncInventoryFromGithub(true),
+        syncClientsFromGithub(true),
+        syncInvoicesFromGithub(true)
+      ]);
     }
 
     function parseCsvLine(line, delim) {
@@ -1084,7 +1415,7 @@
       );
 
       const hasHeader = headers.some(h =>
-        ["numero", "number", "factura", "cliente", "client", "total_usd", "totalusd", "estado", "status"].includes(h)
+        ["numero", "number", "factura", "cliente", "client", "total_usd", "totalusd", "estado", "status", "atendido_por", "cajero"].includes(h)
       );
 
       const idx = (names, fallback) => {
@@ -1097,6 +1428,7 @@
 
       const numCol = hasHeader ? idx(["numero", "number", "nro_factura", "factura"], 0) : 0;
       const dateCol = hasHeader ? idx(["fecha", "date", "fecha_hora"], 1) : 1;
+      const cashierCol = hasHeader ? idx(["atendido_por", "cajero", "usuario", "cashier"], -1) : -1;
       const clientCol = hasHeader ? idx(["cliente", "client", "nombre"], 2) : 2;
       const docCol = hasHeader ? idx(["cedula_rif", "doc", "cedula", "rif"], 3) : 3;
       const rateCol = hasHeader ? idx(["tasa_bcv", "bcv_rate", "tasa"], 4) : 4;
@@ -1132,6 +1464,7 @@
           id: `INV-${number}-${i}`,
           number: number.startsWith("#") ? number : `#${number}`,
           date: (dateCol >= 0 ? cols[dateCol] : "") || new Date().toLocaleString("es-VE"),
+          cashier: (cashierCol >= 0 ? cols[cashierCol] : "") || "NO REGISTRADO",
           client: {
             name: (clientCol >= 0 ? cols[clientCol] : "") || "CLIENTE GENERAL",
             doc: (docCol >= 0 ? cols[docCol] : "") || "V-00000000",
@@ -1165,6 +1498,7 @@
       const header = [
         "NUMERO",
         "FECHA",
+        "ATENDIDO_POR",
         "CLIENTE",
         "CEDULA_RIF",
         "TASA_BCV",
@@ -1185,6 +1519,7 @@
         return [
           inv.number,
           inv.date,
+          inv.cashier || activeCashier || "NO REGISTRADO",
           inv.client?.name || "",
           inv.client?.doc || "",
           String(inv.bcvRate ?? bcvRate).replace(".", ","),
@@ -1369,6 +1704,214 @@
       }
     }
 
+
+    // ==========================================
+    // SINCRONIZACIÓN DE INVENTARIO (Catalogof.csv)
+    // ==========================================
+    function parseCsvRfc4180(text, delimiter) {
+      const rows = [];
+      let currentRow = [];
+      let currentField = "";
+      let inQuotes = false;
+      const cleanText = String(text || "").replace(/^\uFEFF/, "");
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const char = cleanText[i];
+        const nextChar = cleanText[i + 1];
+
+        if (inQuotes) {
+          if (char === '"') {
+            if (nextChar === '"') {
+              currentField += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            currentField += char;
+          }
+        } else {
+          if (char === '"') {
+            inQuotes = true;
+          } else if (char === delimiter) {
+            currentRow.push(currentField);
+            currentField = "";
+          } else if (char === "\r" && nextChar === "\n") {
+            currentRow.push(currentField);
+            rows.push(currentRow);
+            currentRow = [];
+            currentField = "";
+            i++;
+          } else if (char === "\n" || char === "\r") {
+            currentRow.push(currentField);
+            rows.push(currentRow);
+            currentRow = [];
+            currentField = "";
+          } else {
+            currentField += char;
+          }
+        }
+      }
+
+      if (currentField.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentField);
+        rows.push(currentRow);
+      }
+
+      return rows.filter(row => row.some(cell => cell.trim() !== ""));
+    }
+
+    function escapeCsvField(value, delimiter = ";") {
+      const str = value === null || value === undefined ? "" : String(value);
+      if (str.includes('"') || str.includes("\n") || str.includes("\r") || str.includes(delimiter)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    function formatCsvDecimal(num) {
+      const n = Number(num || 0);
+      const rounded = Math.round(n * 100) / 100;
+      return String(rounded).replace(".", ",");
+    }
+
+    function parseInventoryCsv(csvText) {
+      const cleanText = String(csvText || "").replace(/^\uFEFF/, "");
+      const firstLine = cleanText.split(/\r?\n/)[0] || "";
+      const delim = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ";" : ",";
+      const rows = parseCsvRfc4180(cleanText, delim);
+      if (rows.length < 2) return [];
+
+      const normalizeHeader = (h) =>
+        String(h || "")
+          .trim()
+          .toUpperCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+
+      const headers = rows[0].map(normalizeHeader);
+      const findCol = (names, fallback) => {
+        const idx = headers.findIndex(h => names.includes(h));
+        return idx !== -1 ? idx : fallback;
+      };
+
+      const idxSku = findCol(["CODIGO SKU", "CODIGO", "SKU"], 0);
+      const idxNombre = findCol(["NOMBRE DEL PRODUCTO", "PRODUCTO", "NOMBRE"], 1);
+      const idxCat = findCol(["CATEGORIA"], 2);
+      const idxDesc = findCol(["DESCRIPCION", "ESPECIFICACIONES"], 3);
+      const idxStock = findCol(["STOCK", "CANTIDAD"], 4);
+      const idxUsd = findCol(["PRECIO DOLAR", "PRECIO DOLARES", "PRECIO USD"], 5);
+      const idxBcv = findCol(["PRECIO BCV", "PRECIO BS"], 6);
+      const idxFoto = findCol(["FOTO", "IMAGEN", "URL"], 7);
+      const idxTasa = findCol(["TASA DE CAMBIO", "TASA", "TASA BCV"], 8);
+
+      const parsed = [];
+      for (let i = 1; i < rows.length; i++) {
+        const cols = rows[i];
+        const sku = (cols[idxSku] || "").trim().toUpperCase();
+        const nombre = (cols[idxNombre] || "").trim();
+        if (!sku && !nombre) continue;
+
+        const rowRate = parseNumberFlexible(cols[idxTasa], bcvRate) || bcvRate;
+        const usd = parseNumberFlexible(cols[idxUsd], 0);
+        const bcv = parseNumberFlexible(cols[idxBcv], Number((usd * rowRate).toFixed(2)));
+
+        parsed.push({
+          codigo: sku,
+          nombre: nombre,
+          categoria: (cols[idxCat] || "General").trim(),
+          descripcion: (cols[idxDesc] || "").replace(/\r\n/g, "\n").trim(),
+          stock: Math.max(0, parseInt(cols[idxStock], 10) || 0),
+          precioUsd: usd,
+          precioBcv: bcv,
+          foto: (cols[idxFoto] || "").trim(),
+          tasaCambio: rowRate
+        });
+      }
+      return parsed;
+    }
+
+    function serializeInventoryToCsv(list) {
+      const sep = ";";
+      const header = [
+        "CODIGO SKU",
+        "NOMBRE DEL PRODUCTO",
+        "CATEGORIA",
+        "DESCRIPCION",
+        "STOCK",
+        "PRECIO DOLAR",
+        "PRECIO BCV",
+        "FOTO",
+        "TASA DE CAMBIO"
+      ].join(sep);
+
+      const currentRate = Number(bcvRate) || 918.77;
+      const rows = (list || []).map(p => {
+        const usd = Number(p.precioUsd || 0);
+        const tasa = Number(p.tasaCambio || currentRate);
+        const bcv = Number((usd * tasa).toFixed(2));
+        return [
+          escapeCsvField((p.codigo || "").toUpperCase(), sep),
+          escapeCsvField(p.nombre || "", sep),
+          escapeCsvField(p.categoria || "General", sep),
+          escapeCsvField(p.descripcion || "", sep),
+          escapeCsvField(Math.max(0, parseInt(p.stock, 10) || 0), sep),
+          escapeCsvField(formatCsvDecimal(usd), sep),
+          escapeCsvField(formatCsvDecimal(bcv), sep),
+          escapeCsvField(p.foto || "", sep),
+          escapeCsvField(formatCsvDecimal(tasa), sep)
+        ].join(sep);
+      });
+
+      return "\uFEFF" + [header, ...rows].join("\n");
+    }
+
+    async function syncInventoryFromGithub(notify = false) {
+      const filePath = githubCfg.inventoryPath || "Catalogof.csv";
+      try {
+        const meta = await fetchGithubFileMeta(filePath);
+        if (meta.sha) {
+          githubCfg.inventorySha = meta.sha;
+          persistGithubConfig();
+        }
+        const csvContent = base64DecodeUtf8(meta.content || "");
+        const parsed = parseInventoryCsv(csvContent);
+        if (parsed.length > 0) {
+          products = parsed;
+          saveProductsState();
+          if (notify) showToast(`Inventario sincronizado desde ${filePath} (${products.length} productos).`);
+          return true;
+        }
+      } catch (err) {
+        try {
+          const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(githubCfg.owner)}/${encodeURIComponent(githubCfg.repo)}/${encodeURIComponent(githubCfg.branch || "main")}/${filePath.split("/").map(encodeURIComponent).join("/")}?t=${Date.now()}`;
+          const rRes = await fetch(rawUrl, { cache: "no-store" });
+          if (rRes.ok) {
+            const csvText = await rRes.text();
+            const parsed = parseInventoryCsv(csvText);
+            if (parsed.length > 0) {
+              products = parsed;
+              saveProductsState();
+              if (notify) showToast(`Inventario leído desde ${filePath} (${products.length} productos).`);
+              return true;
+            }
+          }
+        } catch (_) {}
+        if (notify) showToast(`No se pudo leer ${filePath} en GitHub: ${err.message}`, "error");
+      }
+      return false;
+    }
+
+    async function writeInventoryToGithub(messageText) {
+      const filePath = githubCfg.inventoryPath || "Catalogof.csv";
+      return writeGithubCsvFile(
+        filePath,
+        "inventorySha",
+        serializeInventoryToCsv(products),
+        messageText
+      );
+    }
+
     async function writeClientsToGithub(messageText) {
       return writeGithubCsvFile(
         githubCfg.clientsPath,
@@ -1392,9 +1935,324 @@
       return `Factura Hierro Sammy ${cleanNum}`.replace(/[\\/:*?"<>|]/g, "").trim();
     }
 
+
+    // ==========================================
+    // RESPALDO LOCAL DIRECTO EN LA PC (DISCO DURO)
+    // ==========================================
+    const BACKUP_IDB_NAME = "HierroSammyPCBackupDB";
+    const BACKUP_IDB_STORE = "handles";
+    let pcBackupDirHandle = null;
+    let pcBackupFileHandle = null;
+    let pcBackupTargetName = "";
+    let pcBackupLastTime = "";
+
+    function openBackupHandleDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error("IndexedDB no disponible"));
+        const req = indexedDB.open(BACKUP_IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          req.result.createObjectStore(BACKUP_IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function persistPcHandle(key, handle) {
+      try {
+        const db = await openBackupHandleDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(BACKUP_IDB_STORE, "readwrite");
+          tx.objectStore(BACKUP_IDB_STORE).put(handle, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+    }
+
+    async function loadPersistedPcHandles() {
+      try {
+        const db = await openBackupHandleDb();
+        const getVal = (key) => new Promise((resolve) => {
+          const tx = db.transaction(BACKUP_IDB_STORE, "readonly");
+          const req = tx.objectStore(BACKUP_IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        pcBackupDirHandle = await getVal("dirHandle");
+        pcBackupFileHandle = await getVal("fileHandle");
+        if (pcBackupDirHandle) {
+          pcBackupTargetName = `Carpeta: ${pcBackupDirHandle.name}`;
+        } else if (pcBackupFileHandle) {
+          pcBackupTargetName = `Archivo: ${pcBackupFileHandle.name}`;
+        }
+        updateLocalBackupUI();
+      } catch (_) {}
+    }
+
+    async function verifyHandlePermission(handle, askUser = false) {
+      if (!handle) return false;
+      const opts = { mode: "readwrite" };
+      if ((await handle.queryPermission(opts)) === "granted") return true;
+      if (askUser && (await handle.requestPermission(opts)) === "granted") return true;
+      return false;
+    }
+
+    function buildFullBackupPayload() {
+      return {
+        empresa: "HIERRO SAMMY, C.A",
+        rif: "J-50055307-2",
+        fechaRespaldo: new Date().toISOString(),
+        fechaLegible: new Date().toLocaleString("es-VE"),
+        tasaBcv: bcvRate,
+        usuarioActivo: activeCashier || "NO ASIGNADO",
+        totales: {
+          facturas: invoices.length,
+          clientes: clients.length,
+          productos: products.length
+        },
+        invoices,
+        clients,
+        products,
+        csvSnapshots: {
+          facturasCsv: serializeInvoicesToCsv(invoices),
+          clientesCsv: serializeClientsToCsv(clients),
+          inventarioCsv: serializeInventoryToCsv(products)
+        }
+      };
+    }
+
+    async function writeFileToDirectory(dirHandle, fileName, content) {
+      const fh = await dirHandle.getFileHandle(fileName, { create: true });
+      const writable = await fh.createWritable();
+      await writable.write(content);
+      await writable.close();
+    }
+
+    async function saveLocalPcBackupNow(interactive = false) {
+      const payload = buildFullBackupPayload();
+      const jsonContent = JSON.stringify(payload, null, 2);
+
+      // 1. Si hay carpeta vinculada en la PC, escribir todos los CSV y el JSON completo directo al disco
+      if (pcBackupDirHandle) {
+        const ok = await verifyHandlePermission(pcBackupDirHandle, interactive);
+        if (ok) {
+          try {
+            await writeFileToDirectory(pcBackupDirHandle, "facturas.csv", payload.csvSnapshots.facturasCsv);
+            await writeFileToDirectory(pcBackupDirHandle, "ClienteBD.csv", payload.csvSnapshots.clientesCsv);
+            await writeFileToDirectory(pcBackupDirHandle, "Catalogof.csv", payload.csvSnapshots.inventarioCsv);
+            await writeFileToDirectory(pcBackupDirHandle, "Respaldo_Completo_HierroSammy.json", jsonContent);
+            pcBackupLastTime = new Date().toLocaleString("es-VE");
+            updateLocalBackupUI();
+            if (interactive) showToast(`Respaldo grabado en carpeta "${pcBackupDirHandle.name}" de tu PC.`);
+            return true;
+          } catch (err) {
+            if (interactive) showToast(`Error escribiendo en carpeta PC: ${err.message}`, "error");
+          }
+        } else if (!interactive) {
+          updateLocalBackupUI(true);
+        }
+      }
+
+      // 2. Si hay un archivo JSON único vinculado en la PC, sobrescribirlo directo
+      if (pcBackupFileHandle) {
+        const ok = await verifyHandlePermission(pcBackupFileHandle, interactive);
+        if (ok) {
+          try {
+            const writable = await pcBackupFileHandle.createWritable();
+            await writable.write(jsonContent);
+            await writable.close();
+            pcBackupLastTime = new Date().toLocaleString("es-VE");
+            updateLocalBackupUI();
+            if (interactive) showToast(`Respaldo actualizado en "${pcBackupFileHandle.name}" en tu PC.`);
+            return true;
+          } catch (err) {
+            if (interactive) showToast(`Error escribiendo archivo en PC: ${err.message}`, "error");
+          }
+        } else if (!interactive) {
+          updateLocalBackupUI(true);
+        }
+      }
+
+      // 3. Respaldo por descarga directa a la PC (si es manual o si no hay carpeta vinculada)
+      if (interactive || (!pcBackupDirHandle && !pcBackupFileHandle)) {
+        triggerPcFileDownload(
+          `Respaldo_HierroSammy_${new Date().toISOString().slice(0, 10)}.json`,
+          jsonContent,
+          "application/json;charset=utf-8"
+        );
+        pcBackupLastTime = new Date().toLocaleString("es-VE");
+        updateLocalBackupUI();
+        if (interactive) showToast("Respaldo descargado directamente a tu PC.");
+        return true;
+      }
+      return false;
+    }
+
+    function triggerPcFileDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    async function linkPcBackupDirectory() {
+      if (!window.showDirectoryPicker) {
+        showToast("Tu navegador no soporta carpetas directas. Usa 'Vincular Archivo' o 'Grabar Respaldo Ahora'.", "error");
+        return;
+      }
+      try {
+        const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+        pcBackupDirHandle = dirHandle;
+        pcBackupFileHandle = null;
+        pcBackupTargetName = `Carpeta: ${dirHandle.name}`;
+        await persistPcHandle("dirHandle", dirHandle);
+        await persistPcHandle("fileHandle", null);
+        await saveLocalPcBackupNow(true);
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          showToast(`No se pudo vincular la carpeta: ${err.message}`, "error");
+        }
+      }
+    }
+
+    async function linkPcBackupSingleFile() {
+      if (!window.showSaveFilePicker) {
+        saveLocalPcBackupNow(true);
+        return;
+      }
+      try {
+        const fileHandle = await window.showSaveFilePicker({
+          suggestedName: "Respaldo_Completo_HierroSammy.json",
+          types: [{
+            description: "Respaldo JSON Hierro Sammy",
+            accept: { "application/json": [".json"] }
+          }]
+        });
+        pcBackupFileHandle = fileHandle;
+        pcBackupDirHandle = null;
+        pcBackupTargetName = `Archivo: ${fileHandle.name}`;
+        await persistPcHandle("fileHandle", fileHandle);
+        await persistPcHandle("dirHandle", null);
+        await saveLocalPcBackupNow(true);
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          showToast(`No se pudo vincular el archivo: ${err.message}`, "error");
+        }
+      }
+    }
+
+    async function unlinkPcBackup() {
+      pcBackupDirHandle = null;
+      pcBackupFileHandle = null;
+      pcBackupTargetName = "";
+      pcBackupLastTime = "";
+      await persistPcHandle("dirHandle", null);
+      await persistPcHandle("fileHandle", null);
+      updateLocalBackupUI();
+      showToast("Carpeta/archivo de respaldo PC desvinculado.");
+    }
+
+    function updateLocalBackupUI(needsPermission = false) {
+      const badge = document.getElementById("local-backup-badge");
+      const detail = document.getElementById("local-backup-status-detail");
+      const lastEl = document.getElementById("local-backup-last-saved");
+
+      if (pcBackupTargetName) {
+        if (needsPermission) {
+          if (badge) {
+            badge.textContent = `💾 Respaldo PC: Autorizar`;
+            badge.className = "bg-amber-700 hover:bg-amber-600 text-white border border-amber-400 px-2.5 py-1 rounded font-mono text-[11px] font-bold transition cursor-pointer";
+          }
+          if (detail) {
+            detail.innerHTML = `<span class="text-amber-700 font-bold">⚠ ${escapeHtml(pcBackupTargetName)} vinculada (haz clic en "Grabar Respaldo Ahora en PC" para reautorizar escritura en esta sesión).</span>`;
+          }
+        } else {
+          if (badge) {
+            badge.textContent = `💾 Respaldo PC: Activo`;
+            badge.className = "bg-emerald-900 hover:bg-emerald-800 text-emerald-200 border border-emerald-600 px-2.5 py-1 rounded font-mono text-[11px] font-bold transition cursor-pointer";
+          }
+          if (detail) {
+            detail.innerHTML = `<span class="text-emerald-700 font-bold">✔ Guardando automáticamente en tu PC → ${escapeHtml(pcBackupTargetName)}</span>`;
+          }
+        }
+      } else {
+        if (badge) {
+          badge.textContent = `💾 Respaldo PC: Descarga`;
+          badge.className = "bg-amber-900/90 hover:bg-amber-800 text-amber-200 border border-amber-600 px-2.5 py-1 rounded font-mono text-[11px] font-bold transition cursor-pointer";
+        }
+        if (detail) {
+          detail.textContent = "Sin carpeta vinculada: al emitir/reversar facturas se descargará el respaldo en tu PC, o vincula una carpeta para grabarlo sin preguntar.";
+        }
+      }
+
+      if (lastEl) {
+        lastEl.textContent = pcBackupLastTime ? `Último grabado en PC: ${pcBackupLastTime}` : "";
+      }
+    }
+
+    function openLocalBackupModal() {
+      updateLocalBackupUI();
+      document.getElementById("local-backup-modal").classList.remove("hidden");
+    }
+
+    function closeLocalBackupModal() {
+      document.getElementById("local-backup-modal").classList.add("hidden");
+    }
+
+    function restoreFromPcBackupFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(String(e.target?.result || "{}"));
+          if (!Array.isArray(data.invoices) && !Array.isArray(data.clients) && !Array.isArray(data.products)) {
+            showToast("El archivo seleccionado no es un respaldo válido de Hierro Sammy.", "error");
+            return;
+          }
+          if (!confirm(`¿Restaurar respaldo del ${data.fechaLegible || "archivo"}? Esto reemplazará los datos actuales en pantalla.`)) return;
+
+          if (Array.isArray(data.invoices)) {
+            invoices = data.invoices;
+            localStorage.setItem(KEYS.INVOICES, JSON.stringify(invoices));
+          }
+          if (Array.isArray(data.clients)) {
+            clients = data.clients;
+            localStorage.setItem(KEYS.CLIENTS, JSON.stringify(clients));
+          }
+          if (Array.isArray(data.products)) {
+            products = data.products;
+            saveProductsState();
+          }
+          if (data.tasaBcv > 0) {
+            bcvRate = Number(data.tasaBcv);
+            localStorage.setItem(KEYS.CONFIG, JSON.stringify({ bcvRate }));
+          }
+          updateGlobalUI();
+          recalculateTotals();
+          renderInvoicesDatabase();
+          renderClientsDirectory();
+          closeLocalBackupModal();
+          showToast("Respaldo local restaurado desde la PC.");
+        } catch (err) {
+          showToast(`Error al leer archivo de respaldo: ${err.message}`, "error");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+      event.target.value = "";
+    }
+
     async function initBillingSystem() {
       loadGithubConfig();
+      await loadPersistedPcHandles();
       updateGithubBadge();
+      applyLockScreenState();
 
       try {
         const savedCfg = JSON.parse(localStorage.getItem(KEYS.CONFIG) || "{}");
@@ -1411,8 +2269,14 @@
         invoices = JSON.parse(localStorage.getItem(KEYS.INVOICES) || "[]");
       } catch (e) { invoices = []; }
 
+      try {
+        systemUsers = JSON.parse(localStorage.getItem(KEYS.USERS) || "[]");
+      } catch (e) { systemUsers = []; }
+
       await Promise.all([
         fetchBcvRateAuto(),
+        syncUsersFromGithub(false),
+        syncInventoryFromGithub(false),
         syncClientsFromGithub(false),
         syncInvoicesFromGithub(false)
       ]);
@@ -1420,6 +2284,7 @@
       updateGlobalUI();
       renderInvoiceTable();
       recalculateTotals();
+      applyLockScreenState();
     }
 
     async function loadInventoryProducts() {
@@ -1488,24 +2353,36 @@
     function saveProductsState() {
       try {
         const existingRaw = JSON.parse(localStorage.getItem(KEYS.PRODUCTS) || "[]");
-        if (Array.isArray(existingRaw) && existingRaw.length > 0) {
-          const updated = existingRaw.map(item => {
-            const sku = (item.codigoSku || item.codigo || "").toUpperCase();
-            const match = products.find(p => p.codigo === sku);
-            if (match) return { ...item, stock: match.stock };
-            return item;
-          });
-          localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(updated));
-        } else {
-          localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products.map(p => ({
+        const formattedProducts = products.map(p => {
+          const prev = Array.isArray(existingRaw)
+            ? existingRaw.find(item => (item.codigoSku || item.codigo || "").toUpperCase() === p.codigo)
+            : null;
+          const tasa = Number(p.tasaCambio || prev?.tasaCambio || bcvRate);
+          const usd = Number(p.precioUsd ?? prev?.precioDolar ?? 0);
+          return {
             codigoSku: p.codigo,
-            nombreProducto: p.nombre,
-            categoria: p.categoria,
-            stock: p.stock,
-            precioDolar: p.precioUsd,
-            precioBcv: Number((p.precioUsd * bcvRate).toFixed(2)),
-            tasaCambio: bcvRate
-          }))));
+            nombreProducto: p.nombre || prev?.nombreProducto || "",
+            categoria: p.categoria || prev?.categoria || "General",
+            descripcion: p.descripcion !== undefined ? p.descripcion : (prev?.descripcion || ""),
+            stock: Math.max(0, parseInt(p.stock, 10) || 0),
+            precioDolar: usd,
+            precioBcv: Number((usd * tasa).toFixed(2)),
+            foto: p.foto !== undefined ? p.foto : (prev?.foto || ""),
+            tasaCambio: tasa
+          };
+        });
+        localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(formattedProducts));
+
+        // Sincronizar también el respaldo offline usado por Panel de control.html
+        const rawBackup = localStorage.getItem("hierrosammy_offline_backup");
+        if (rawBackup) {
+          const parsedBackup = JSON.parse(rawBackup);
+          if (parsedBackup && Array.isArray(parsedBackup.products)) {
+            parsedBackup.products = formattedProducts;
+            parsedBackup.timestamp = new Date().toISOString();
+            parsedBackup.csvSnapshot = serializeInventoryToCsv(products);
+            localStorage.setItem("hierrosammy_offline_backup", JSON.stringify(parsedBackup));
+          }
         }
       } catch (e) {}
     }
@@ -1518,6 +2395,7 @@
       document.getElementById("invoices-count-badge").textContent = invoices.length;
       const nextNum = String(invoices.length + 1).padStart(6, "0");
       document.getElementById("invoice-counter-badge").textContent = `Próxima Factura: #${nextNum}`;
+      updateCashierUI();
       renderInvoiceTable();
     }
 
@@ -1666,6 +2544,7 @@
       const filtered = invoices.filter(inv => {
         const matchesQuery = !q ||
           inv.number.toLowerCase().includes(q) ||
+          (inv.cashier || "").toLowerCase().includes(q) ||
           (inv.client?.doc || "").toLowerCase().includes(q) ||
           (inv.client?.name || "").toLowerCase().includes(q);
 
@@ -1679,7 +2558,7 @@
 
       const tbody = document.getElementById("db-invoices-tbody");
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 font-medium">No hay facturas registradas en facturas.csv que coincidan con los filtros.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400 font-medium">No hay facturas registradas en facturas.csv que coincidan con los filtros.</td></tr>`;
         return;
       }
 
@@ -1693,6 +2572,7 @@
           <tr class="${isReversed ? 'bg-red-50/60' : 'hover:bg-slate-50'}">
             <td class="py-2.5 px-3 font-mono font-bold text-samy-navy whitespace-nowrap">${inv.number}</td>
             <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${inv.date}</td>
+            <td class="py-2.5 px-3 font-bold uppercase text-samy-deep whitespace-nowrap">${escapeHtml(inv.cashier || "NO REGISTRADO")}</td>
             <td class="py-2.5 px-3">
               <div class="font-bold uppercase text-slate-900">${escapeHtml(inv.client?.name || "")}</div>
               <div class="text-[11px] text-slate-500 font-mono">${escapeHtml(inv.client?.doc || "")}</div>
@@ -1733,20 +2613,13 @@
     }
 
     function exportInvoicesJson() {
-      if (invoices.length === 0) {
-        showToast("No hay facturas para respaldar.", "error");
-        return;
-      }
-      const blob = new Blob([JSON.stringify(invoices, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Respaldo_Facturas_HierroSammy_${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast("Respaldo JSON de facturas descargado.");
+      const payload = buildFullBackupPayload();
+      triggerPcFileDownload(
+        `Respaldo_Completo_HierroSammy_${new Date().toISOString().slice(0, 10)}.json`,
+        JSON.stringify(payload, null, 2),
+        "application/json;charset=utf-8"
+      );
+      showToast("Respaldo completo descargado en la PC.");
     }
 
     // ==========================================
@@ -1897,6 +2770,7 @@
             selectClient(editId);
           }
           await writeClientsToGithub(`Actualizar cliente ${doc} en ${githubCfg.clientsPath}`);
+          await saveLocalPcBackupNow(false);
           updateGlobalUI();
           renderClientsDirectory();
           closeRegisterClientModal();
@@ -1909,6 +2783,7 @@
       clients.push(newClient);
       localStorage.setItem(KEYS.CLIENTS, JSON.stringify(clients));
       await writeClientsToGithub(`Agregar cliente ${doc} a ${githubCfg.clientsPath}`);
+      await saveLocalPcBackupNow(false);
       updateGlobalUI();
       closeRegisterClientModal();
       switchTab("billing");
@@ -1927,6 +2802,7 @@
         clearSelectedClient();
       }
       await writeClientsToGithub(`Eliminar cliente ${target.doc} de ${githubCfg.clientsPath}`);
+      await saveLocalPcBackupNow(false);
       updateGlobalUI();
       renderClientsDirectory();
       showToast(`Cliente ${target.name} eliminado.`);
@@ -2190,6 +3066,11 @@
     }
 
     async function emitInvoice() {
+      if (!isSystemUnlocked || !activeCashier) {
+        showToast("Debes iniciar sesión con tu usuario y clave para emitir facturas.", "error");
+        lockSystem();
+        return;
+      }
       if (!selectedClient) {
         showToast("Debes seleccionar o registrar un cliente antes de facturar.", "error");
         document.getElementById("client-search-input").focus();
@@ -2222,6 +3103,23 @@
         }
       }
 
+      // Sincronizar stock más reciente desde GitHub antes de descontar (si hay conexión)
+      await syncInventoryFromGithub(false);
+
+      // Verificar disponibilidad real en inventario antes de emitir
+      for (const item of currentItems) {
+        const prod = products.find(p => p.codigo === item.codigo);
+        if (!prod) {
+          showToast(`El producto [${item.codigo}] no existe en ${githubCfg.inventoryPath}.`, "error");
+          return;
+        }
+        if (prod.stock < item.qty) {
+          showToast(`Stock insuficiente para [${prod.codigo}] ${prod.nombre}. Disponible: ${prod.stock} unid.`, "error");
+          return;
+        }
+      }
+
+      // Descontar cantidades facturadas del inventario
       currentItems.forEach(item => {
         const prod = products.find(p => p.codigo === item.codigo);
         if (prod) prod.stock = Math.max(0, prod.stock - item.qty);
@@ -2233,6 +3131,7 @@
         id: "INV-" + Date.now(),
         number: invoiceNumber,
         date: new Date().toLocaleString("es-VE"),
+        cashier: activeCashier,
         client: { ...selectedClient },
         items: currentItems.map(i => ({
           ...i,
@@ -2257,12 +3156,14 @@
 
       invoices.unshift(newInvoice);
       localStorage.setItem(KEYS.INVOICES, JSON.stringify(invoices));
-      await writeInvoicesToGithub(`Emitir factura ${invoiceNumber} en ${githubCfg.invoicesPath}`);
+      await writeInvoicesToGithub(`Emitir factura ${invoiceNumber} (${activeCashier}) en ${githubCfg.invoicesPath}`);
+      await writeInventoryToGithub(`Descontar inventario por factura ${invoiceNumber} en ${githubCfg.inventoryPath}`);
+      await saveLocalPcBackupNow(false);
 
       showReceiptModal(newInvoice);
       resetCurrentInvoice(false);
       updateGlobalUI();
-      showToast(`¡${getInvoiceFileName(newInvoice)} emitida y guardada!`);
+      showToast(`¡${getInvoiceFileName(newInvoice)} emitida! Atendido por: ${activeCashier}`);
     }
 
     function resetCurrentInvoice(notify = true) {
@@ -2287,6 +3188,7 @@
       const area = document.getElementById("print-ticket-area");
       const modalTitle = document.getElementById("receipt-modal-title");
       const isAnnulled = inv.status === "REVERSADA";
+      const cashierName = inv.cashier || activeCashier || "NO REGISTRADO";
 
       if (modalTitle) {
         modalTitle.textContent = docName;
@@ -2311,9 +3213,11 @@
             ${escapeHtml(docName.toUpperCase())} ${isAnnulled ? '(REVERSADA / ANULADA)' : ''}
           </div>
           <div class="text-[11px] text-slate-500 mt-1">Fecha: ${inv.date} | Tasa BCV: ${formatBs(inv.bcvRate)} Bs.</div>
+          <div class="text-xs font-bold text-samy-deep mt-1">Atendido por: <span class="uppercase">${escapeHtml(cashierName)}</span></div>
         </div>
 
         <div class="bg-slate-50 p-3 rounded border border-slate-200 space-y-1">
+          <div><strong>Atendido por:</strong> <span class="uppercase">${escapeHtml(cashierName)}</span></div>
           <div><strong>Cliente:</strong> ${escapeHtml(inv.client?.name || "")}</div>
           <div><strong>Cédula / RIF:</strong> ${escapeHtml(inv.client?.doc || "")} ${inv.client?.phone ? `| <strong>Tel:</strong> ${escapeHtml(inv.client.phone)}` : ''}</div>
           ${inv.client?.address ? `<div><strong>Dirección:</strong> ${escapeHtml(inv.client.address)}</div>` : ''}
@@ -2370,12 +3274,22 @@
           `).join("")}
         </div>
 
-        <div class="pt-10 pb-2 flex flex-col items-center">
-          <div class="w-60 border-t border-slate-800 text-center pt-1.5 text-[11px] font-bold text-slate-800 uppercase">
-            Firma del Cliente
+        <div class="pt-10 pb-2 grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div class="flex flex-col items-center">
+            <div class="w-48 border-t border-slate-800 text-center pt-1.5 text-[11px] font-bold text-slate-800 uppercase">
+              Atendido por
+            </div>
+            <div class="text-[10px] font-bold text-slate-700 uppercase mt-0.5">
+              ${escapeHtml(cashierName)}
+            </div>
           </div>
-          <div class="text-[10px] text-slate-500 mt-0.5">
-            ${escapeHtml(inv.client?.name || "")} • ${escapeHtml(inv.client?.doc || "")}
+          <div class="flex flex-col items-center">
+            <div class="w-48 border-t border-slate-800 text-center pt-1.5 text-[11px] font-bold text-slate-800 uppercase">
+              Firma del Cliente
+            </div>
+            <div class="text-[10px] text-slate-500 mt-0.5">
+              ${escapeHtml(inv.client?.name || "")} • ${escapeHtml(inv.client?.doc || "")}
+            </div>
           </div>
         </div>
 
@@ -2465,12 +3379,13 @@
 
       const filtered = invoices.filter(inv =>
         inv.number.toLowerCase().includes(query) ||
+        (inv.cashier || "").toLowerCase().includes(query) ||
         (inv.client?.doc || "").toLowerCase().includes(query) ||
         (inv.client?.name || "").toLowerCase().includes(query)
       );
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No hay facturas registradas que coincidan con la búsqueda.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No hay facturas registradas que coincidan con la búsqueda.</td></tr>`;
         return;
       }
 
@@ -2480,6 +3395,7 @@
           <tr class="${isReversed ? 'bg-red-50/60' : 'hover:bg-slate-50'}">
             <td class="py-2.5 px-3 font-mono font-bold text-samy-navy">${inv.number}</td>
             <td class="py-2.5 px-3 text-slate-600">${inv.date}</td>
+            <td class="py-2.5 px-3 font-bold uppercase text-samy-deep">${escapeHtml(inv.cashier || "NO REGISTRADO")}</td>
             <td class="py-2.5 px-3">
               <div class="font-bold uppercase text-slate-900">${escapeHtml(inv.client?.name || "")}</div>
               <div class="text-[11px] text-slate-500">${escapeHtml(inv.client?.doc || "")}</div>
@@ -2519,7 +3435,7 @@
 
       document.getElementById("reversal-target-id").value = inv.id;
       document.getElementById("reversal-target-summary").textContent =
-        `¿Confirmas reversar la factura ${inv.number} del cliente ${inv.client?.name || ""} por $${Number(inv.totalUsd).toFixed(2)}? Los productos volverán al stock y se actualizará ${githubCfg.invoicesPath}.`;
+        `¿Confirmas reversar la factura ${inv.number} (atendida por ${inv.cashier || "NO REGISTRADO"}) del cliente ${inv.client?.name || ""} por $${Number(inv.totalUsd).toFixed(2)}? Los productos volverán al stock y se actualizará ${githubCfg.invoicesPath}.`;
       document.getElementById("reversal-reason-input").value = "";
       document.getElementById("confirm-reversal-modal").classList.remove("hidden");
     }
@@ -2535,6 +3451,7 @@
       const inv = invoices.find(i => i.id === id);
       if (!inv || inv.status === "REVERSADA") return;
 
+      await syncInventoryFromGithub(false);
       (inv.items || []).forEach(item => {
         const prod = products.find(p => p.codigo === item.codigo);
         if (prod) prod.stock += item.qty;
@@ -2544,9 +3461,12 @@
       inv.status = "REVERSADA";
       inv.reversalReason = reason;
       inv.reversedAt = new Date().toLocaleString("es-VE");
+      inv.reversedBy = activeCashier || "SUPERVISOR";
 
       localStorage.setItem(KEYS.INVOICES, JSON.stringify(invoices));
       await writeInvoicesToGithub(`Reversar factura ${inv.number} en ${githubCfg.invoicesPath}`);
+      await writeInventoryToGithub(`Reintegrar inventario por reverso de factura ${inv.number} en ${githubCfg.inventoryPath}`);
+      await saveLocalPcBackupNow(false);
 
       closeConfirmReversalModal();
       renderInvoiceHistory();
