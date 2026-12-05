@@ -385,17 +385,10 @@
     let cart = [];
     let selectedCategory = "TODOS";
     let currencyMode = "BOTH";
-    let csvDelimiter = ";";
-    let csvHeadersRaw = [];
 
     const config = {
       bcvRate: 0,
       whatsappPhone: "584144077442",
-      githubToken: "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",
-      repoOwner: "rescuesystemvnzla-oss",
-      repoName: "Ferreteria-Hierro-Sammy",
-      branch: "main",
-      csvPath: "Catalogof.csv",
       csvSources: [
         `./Catalogof.csv?v=${Date.now()}`,
         `Catalogof.csv?v=${Date.now()}`,
@@ -403,125 +396,6 @@
         `https://raw.githubusercontent.com/rescuesystemvnzla-oss/Ferreteria-Hierro-Sammy/master/Catalogof.csv?v=${Date.now()}`
       ]
     };
-
-    function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let binary = "";
-      for (let i = 0; i < bytes.length; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
-      return btoa(binary);
-    }
-
-    function base64ToUtf8(base64) {
-      const binary = atob(base64.replace(/
-/g, ""));
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return new TextDecoder().decode(bytes);
-    }
-
-    async function fetchRepoFile(filePath = config.csvPath) {
-      const url = `https://api.github.com/repos/${config.repoOwner}/${config.repoName}/contents/${encodeURIComponent(filePath)}?ref=${encodeURIComponent(config.branch)}`;
-      const res = await fetch(url, {
-        headers: {
-          "Authorization": `Bearer ${config.githubToken}`,
-          "Accept": "application/vnd.github+json"
-        },
-        cache: "no-store"
-      });
-
-      if (!res.ok) {
-        throw new Error(`Error al leer ${filePath}: HTTP ${res.status}`);
-      }
-
-      const data = await res.json();
-      return {
-        sha: data.sha,
-        content: base64ToUtf8(data.content)
-      };
-    }
-
-    async function updateRepoFile(newContent, commitMessage = "Actualizar Catalogof.csv desde catálogo", filePath = config.csvPath) {
-      const current = await fetchRepoFile(filePath);
-      const url = `https://api.github.com/repos/${config.repoOwner}/${config.repoName}/contents/${encodeURIComponent(filePath)}`;
-
-      const res = await fetch(url, {
-        method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${config.githubToken}`,
-          "Accept": "application/vnd.github+json",
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: commitMessage,
-          content: utf8ToBase64(newContent),
-          sha: current.sha,
-          branch: config.branch
-        })
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Error al actualizar ${filePath}: HTTP ${res.status} - ${errText}`);
-      }
-
-      return await res.json();
-    }
-
-    function escapeCsvField(value, delimiter) {
-      const str = String(value ?? "");
-      if (str.includes('"') || str.includes(delimiter) || str.includes("
-") || str.includes("
-")) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    }
-
-    function buildCatalogCsvText() {
-      const delimiter = csvDelimiter || ";";
-      const headers = [
-        "CODIGO",
-        "PRODUCTO",
-        "CATEGORIA",
-        "DESCRIPCION",
-        "STOCK",
-        "PRECIO USD",
-        "PRECIO BS",
-        "TASA DE CAMBIO",
-        "FOTO"
-      ];
-
-      const lines = [headers.map(h => escapeCsvField(h, delimiter)).join(delimiter)];
-
-      products.forEach((p, idx) => {
-        const bsPrice = config.bcvRate > 0 ? (p.precioUsd * config.bcvRate).toFixed(2) : "0.00";
-        const tasaCol = idx === 0 && config.bcvRate > 0 ? config.bcvRate : "";
-        const row = [
-          p.codigo,
-          p.producto,
-          p.categoria,
-          p.descripcion,
-          p.stock,
-          p.precioUsd.toFixed(2),
-          bsPrice,
-          tasaCol,
-          p.foto
-        ];
-        lines.push(row.map(val => escapeCsvField(val, delimiter)).join(delimiter));
-      });
-
-      return "﻿" + lines.join("
-");
-    }
-
-    async function syncCatalogToGithub(commitMessage = "Actualizar inventario Catalogof.csv") {
-      const csvContent = buildCatalogCsvText();
-      return await updateRepoFile(csvContent, commitMessage, config.csvPath);
-    }
 
     async function initApp() {
       const savedCart = localStorage.getItem("hierro_sammy_cart");
@@ -546,38 +420,23 @@
       let loaded = false;
       let lastStatus = "";
 
-      if (config.githubToken && config.repoOwner && config.repoName) {
+      for (const url of config.csvSources) {
         try {
-          const { content } = await fetchRepoFile(config.csvPath);
-          if (content && content.trim().length > 0) {
-            parseCsvRobust(content);
+          const response = await fetch(url, { cache: "no-store" });
+          if (!response.ok) {
+            lastStatus = `HTTP ${response.status} en ${url}`;
+            continue;
+          }
+
+          const csvText = await response.text();
+          if (csvText && csvText.trim().length > 0) {
+            parseCsvRobust(csvText);
             loaded = true;
+            break;
           }
         } catch (error) {
-          lastStatus = `GitHub API: ${error.message}`;
-          console.warn("Error leyendo Catalogof.csv desde GitHub API:", error);
-        }
-      }
-
-      if (!loaded) {
-        for (const url of config.csvSources) {
-          try {
-            const response = await fetch(url, { cache: "no-store" });
-            if (!response.ok) {
-              lastStatus = `HTTP ${response.status} en ${url}`;
-              continue;
-            }
-
-            const csvText = await response.text();
-            if (csvText && csvText.trim().length > 0) {
-              parseCsvRobust(csvText);
-              loaded = true;
-              break;
-            }
-          } catch (error) {
-            lastStatus = `${url}: ${error.message}`;
-            console.warn("Error leyendo Catalogof.csv desde:", url, error);
-          }
+          lastStatus = `${url}: ${error.message}`;
+          console.warn("Error leyendo Catalogof.csv desde:", url, error);
         }
       }
 
@@ -585,7 +444,7 @@
         document.getElementById("display-bcv-rate").textContent = "Error CSV";
         document.getElementById("bcv-status-dot").classList.replace("bg-emerald-400", "bg-red-500");
         document.getElementById("csv-debug-info").textContent = lastStatus;
-        showToast("No se pudo cargar Catalogof.csv. Verifica el repositorio o la conexión.", "error");
+        showToast("No se pudo cargar Catalogof.csv. Si abres el archivo en local, usa un servidor (Live Server / GitHub Pages).", "error");
       }
     }
 
@@ -612,18 +471,15 @@
       return String(str || "")
         .toUpperCase()
         .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .replace(/\s+/g, " ")
         .trim();
     }
 
     function parseCsvRobust(text) {
-      const cleanText = text.replace(/^﻿/, "");
-      const firstLine = cleanText.split(/
-?
-/)[0] || "";
+      const cleanText = text.replace(/^\uFEFF/, "");
+      const firstLine = cleanText.split(/\r?\n/)[0] || "";
       const delimiter = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ";" : ",";
-      csvDelimiter = delimiter;
 
       const rows = [];
       let currentRow = [];
@@ -644,12 +500,8 @@
         } else if (char === delimiter && !inQuotes) {
           currentRow.push(currentField.trim());
           currentField = "";
-        } else if ((char === '
-' || char === '
-') && !inQuotes) {
-          if (char === '
-' && nextChar === '
-') {
+        } else if ((char === '\r' || char === '\n') && !inQuotes) {
+          if (char === '\r' && nextChar === '\n') {
             i++;
           }
           currentRow.push(currentField.trim());
@@ -670,6 +522,7 @@
 
       if (rows.length < 2) return;
 
+      // Buscar la fila de encabezados
       let headerRowIndex = 0;
       for (let r = 0; r < Math.min(rows.length, 5); r++) {
         const norm = rows[r].map(normalizeHeader);
@@ -679,7 +532,6 @@
         }
       }
 
-      csvHeadersRaw = rows[headerRowIndex];
       const headers = rows[headerRowIndex].map(normalizeHeader);
 
       const findCol = (keywords, fallbackIndex) => {
@@ -689,6 +541,7 @@
         return partialIdx !== -1 ? partialIdx : fallbackIndex;
       };
 
+      // Priorizar estrictamente la columna "TASA DE CAMBIO"
       const tasaColIndex = findCol(["TASA DE CAMBIO", "TASA_DE_CAMBIO"], -1);
       const codeIdx = findCol(["CODIGO", "COD", "SKU", "ID", "REF"], 0);
       const nameIdx = findCol(["PRODUCTO", "NOMBRE", "ARTICULO", "DESCRIPCION CORTA"], 1);
@@ -796,7 +649,7 @@
       container.innerHTML = categories.map(cat => {
         const isActive = selectedCategory === cat;
         const count = cat === "TODOS" ? products.length : products.filter(p => p.categoria === cat).length;
-        const safeCat = cat.replace(/\/g, "\\").replace(/'/g, "\'");
+        const safeCat = cat.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
         return `
           <button onclick="selectCategory('${safeCat}')" class="whitespace-nowrap px-4 py-2 rounded font-industrial font-extrabold text-xs sm:text-sm uppercase transition border cursor-pointer ${isActive ? 'bg-samy-navy text-white border-samy-navy shadow-md' : 'bg-white text-slate-700 border-slate-300 hover:border-samy-navy'}">
             <span>${cat}</span> <span class="text-[11px] px-1.5 py-0.2 rounded ${isActive ? 'bg-samy-silver text-samy-deep' : 'bg-slate-200 text-slate-700'}">${count}</span>
@@ -855,7 +708,7 @@
       grid.innerHTML = list.map(item => {
         const status = getProductStockStatus(item);
         const stockBadge = getStockBadgeHtml(status);
-        const safeCode = item.codigo.replace(/\/g, "\\").replace(/'/g, "\'");
+        const safeCode = item.codigo.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
         let quoteBtnHtml = "";
         if (status === "AGOTADO") {
@@ -1034,7 +887,7 @@
           totalUsd += lineUsd;
           const bsLine = lineUsd * config.bcvRate;
           const reachedLimit = entry.qty >= prod.stock;
-          const safeCode = prod.codigo.replace(/\/g, "\\").replace(/'/g, "\'");
+          const safeCode = prod.codigo.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
           return `
             <div class="bg-white p-3 rounded-lg border ${reachedLimit ? 'border-orange-300' : 'border-slate-200'} flex items-center justify-between gap-3">
@@ -1099,7 +952,7 @@
       return isReady;
     }
 
-    async function sendWhatsAppOrder() {
+    function sendWhatsAppOrder() {
       const nameInput = document.getElementById("customer-name");
       const idInput = document.getElementById("customer-id");
       const alertBox = document.getElementById("whatsapp-validation-alert");
@@ -1148,43 +1001,15 @@
         return `${index + 1}. [${prod.codigo}] ${prod.producto} - Cant: ${entry.qty} ($${subUsd.toFixed(2)})`;
       }).filter(Boolean);
 
-      const msg = `*PEDIDO - Catálogo Digital Hierro Sammy*
-` +
-        `👤 *Cliente / Empresa:* ${customerName}
-` +
-        `🪪 *Cédula / RIF:* ${customerId}
-` +
-        `💱 *Tasa de Cambio:* ${config.bcvRate.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.
-` +
-        `----------------------------------
-` +
-        lines.join("
-") +
-        `
-----------------------------------
-` +
-        `💰 *TOTAL USD:* $${totalUsd.toFixed(2)}
-` +
+      const msg = `*PEDIDO - Catálogo Digital Hierro Sammy*\n` +
+        `👤 *Cliente / Empresa:* ${customerName}\n` +
+        `🪪 *Cédula / RIF:* ${customerId}\n` +
+        `💱 *Tasa de Cambio:* ${config.bcvRate.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.\n` +
+        `----------------------------------\n` +
+        lines.join("\n") +
+        `\n----------------------------------\n` +
+        `💰 *TOTAL USD:* $${totalUsd.toFixed(2)}\n` +
         `🇻🇪 *TOTAL BS:* Bs. ${(totalUsd * config.bcvRate).toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-      cart.forEach(entry => {
-        const prod = products.find(p => p.codigo === entry.codigo);
-        if (prod) {
-          prod.stock = Math.max(0, prod.stock - entry.qty);
-        }
-      });
-
-      try {
-        await syncCatalogToGithub(`Pedido de ${customerName} (${customerId}) - Actualización de stock`);
-        showToast("Inventario actualizado en GitHub correctamente");
-      } catch (err) {
-        console.error("Error sincronizando Catalogof.csv en GitHub:", err);
-        showToast("No se pudo actualizar Catalogof.csv en GitHub", "error");
-      }
-
-      updateHeaderUI();
-      renderCategoryTabs();
-      applyFilters();
 
       window.open(`https://wa.me/${config.whatsappPhone}?text=` + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     }
